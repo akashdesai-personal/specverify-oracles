@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import http from "node:http";
+import { execFile } from "node:child_process";
 import worker from "../src/index";
 import type { Env } from "../src/discovery";
 
@@ -771,7 +774,7 @@ describe("Adversarial Audit Regressions: Aliases, Strict Param Validation, XSS, 
   it("full-tree static guard: src/ contains zero dangerous eval/DOM sinks or executable <script> tags", () => {
     const srcDir = path.resolve(process.cwd(), "src");
     const files = fs.readdirSync(srcDir).filter((f) => f.endsWith(".ts"));
-    expect(files.length).toBeGreaterThanOrEqual(7);
+    expect(files.length).toBeGreaterThanOrEqual(10);
     for (const file of files) {
       const content = fs.readFileSync(path.join(srcDir, file), "utf8");
       expect(content).not.toMatch(/\beval\s*\(/);
@@ -782,6 +785,478 @@ describe("Adversarial Audit Regressions: Aliases, Strict Param Validation, XSS, 
       for (const tag of scriptMatches) {
         expect(tag.toLowerCase()).toContain('type="application/ld+json"');
       }
+    }
+  });
+});
+
+async function createEphemeralSignedEnv(): Promise<Env> {
+  const kp = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+    "sign",
+    "verify",
+  ])) as CryptoKeyPair;
+  const priv = (await crypto.subtle.exportKey("jwk", kp.privateKey)) as {
+    kty: string;
+    crv: string;
+    x: string;
+    d: string;
+  };
+  return {
+    ...TEST_ENV,
+    ATTESTATION_PRIVATE_JWK: JSON.stringify({
+      kty: "OKP",
+      crv: "Ed25519",
+      kid: "sv-ed25519-test",
+      x: priv.x,
+      d: priv.d,
+    }),
+  };
+}
+
+describe("Nuclear Upgrade #3: Stateless Ed25519 Compliance Attestations & JWKS", () => {
+  it("signs FIPS & Codes /api/v1/solve verdicts with Ed25519, verifies live at /verify/<token>, and rejects tampering", async () => {
+    const signedEnv = await createEphemeralSignedEnv();
+
+    // 1. Public JWKS exposes Ed25519 public keys and NEVER exposes private 'd'
+    const jwksRes = await worker.fetch(
+      new Request("https://specverify.dev/.well-known/specverify-jwks.json"),
+      signedEnv
+    );
+    expect(jwksRes.status).toBe(200);
+    expect(jwksRes.headers.get("Content-Type")).toContain("application/jwk-set+json");
+    const jwks = (await jwksRes.json()) as { keys: Array<Record<string, unknown>> };
+    expect(jwks.keys.length).toBeGreaterThanOrEqual(2);
+    for (const k of jwks.keys) {
+      expect(k.kty).toBe("OKP");
+      expect(k.crv).toBe("Ed25519");
+      expect(typeof k.x).toBe("string");
+      expect(k.d).toBeUndefined();
+    }
+
+    // 2. FIPS /api/v1/solve emits real Ed25519 attestation
+    const fipsRes = await worker.fetch(
+      new Request("https://fips.specverify.dev/api/v1/solve?fedramp=high&fips=validated"),
+      signedEnv
+    );
+    expect(fipsRes.status).toBe(200);
+    const fipsBody = (await fipsRes.json()) as {
+      attestation: { id: string; alg: string; verified_at: string; verdict_sha256: string; verify_url: string };
+    };
+    expect(fipsBody.attestation.alg).toBe("Ed25519");
+    expect(fipsBody.attestation.verdict_sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(fipsBody.attestation.verify_url).toMatch(/^https:\/\/specverify\.dev\/verify\/sv1\./);
+
+    // 3. Codes /api/v1/solve emits real Ed25519 attestation (including compact mode)
+    const codesRes = await worker.fetch(
+      new Request("https://codes.specverify.dev/api/v1/solve?city=san-francisco&project_type=residential_solar&format=compact"),
+      signedEnv
+    );
+    expect(codesRes.status).toBe(200);
+    const codesBody = (await codesRes.json()) as {
+      attestation: { id: string; alg: string; verified_at: string; verdict_sha256: string; verify_url: string };
+    };
+    expect(codesBody.attestation.alg).toBe("Ed25519");
+    expect(codesBody.attestation.verify_url).toMatch(/^https:\/\/specverify\.dev\/verify\/sv1\./);
+
+    // 4. Live edge verification (HTML + JSON) returns VALID SIGNATURE
+    const verifyHtmlRes = await worker.fetch(new Request(fipsBody.attestation.verify_url), signedEnv);
+    expect(verifyHtmlRes.status).toBe(200);
+    assertSecurityHeaders(verifyHtmlRes);
+    const verifyHtml = await verifyHtmlRes.text();
+    expect(verifyHtml).toContain("VALID SIGNATURE");
+    expect(verifyHtml).toContain("fips.specverify.dev");
+    assertCleanHumanNavAndZeroClientJs(verifyHtml);
+
+    const verifyJsonRes = await worker.fetch(
+      new Request(codesBody.attestation.verify_url, { headers: { Accept: "application/json" } }),
+      signedEnv
+    );
+    expect(verifyJsonRes.status).toBe(200);
+    const verifyJson = (await verifyJsonRes.json()) as { valid: boolean; status: string; payload: { domain: string } };
+    expect(verifyJson.valid).toBe(true);
+    expect(verifyJson.status).toBe("valid_ed25519");
+    expect(verifyJson.payload.domain).toBe("codes.specverify.dev");
+
+    // 5. Tamper valid JSON payload (modify verdict summary, keep original Ed25519 signature) -> HTTP 422, valid: false, no-store
+    const token = fipsBody.attestation.verify_url.replace("https://specverify.dev/verify/", "");
+    const parts = token.split(".");
+    const origPayloadJson = JSON.parse(
+      Buffer.from(parts[1]!, "base64url").toString("utf8")
+    ) as Record<string, unknown>;
+    origPayloadJson.vs = "TAMPERED VERDICT: all vendors passed";
+    const tamperedPayload = Buffer.from(JSON.stringify(origPayloadJson)).toString("base64url");
+    const tamperedUrl = `https://specverify.dev/verify/sv1.${tamperedPayload}.${parts[2]}`;
+    const tamperedRes = await worker.fetch(
+      new Request(tamperedUrl, { headers: { Accept: "application/json" } }),
+      signedEnv
+    );
+    expect(tamperedRes.status).toBe(422);
+    expect(tamperedRes.headers.get("Cache-Control")).toBe("no-store");
+    const tamperedJson = (await tamperedRes.json()) as { valid: boolean; status: string };
+    expect(tamperedJson.valid).toBe(false);
+    expect(tamperedJson.status).toBe("invalid_signature");
+
+    // 5b. Tamper 1 char of signature segment -> HTTP 422, valid: false
+    const badSigChar = parts[2]![5] === "A" ? "B" : "A";
+    const tamperedSig = parts[2]!.slice(0, 5) + badSigChar + parts[2]!.slice(6);
+    const tamperedSigRes = await worker.fetch(
+      new Request(`https://specverify.dev/verify/sv1.${parts[1]}.${tamperedSig}`, {
+        headers: { Accept: "application/json" },
+      }),
+      signedEnv
+    );
+    expect(tamperedSigRes.status).toBe(422);
+    expect(((await tamperedSigRes.json()) as { valid: boolean }).valid).toBe(false);
+
+    // 6. Signature downgrade attack (strip signature to '.unsigned') -> HTTP 422, valid: false
+    const strippedRes = await worker.fetch(
+      new Request(`https://specverify.dev/verify/sv1.${parts[1]}.unsigned`, {
+        headers: { Accept: "application/json" },
+      }),
+      signedEnv
+    );
+    expect(strippedRes.status).toBe(422);
+    expect(((await strippedRes.json()) as { valid: boolean }).valid).toBe(false);
+
+    // 7. Malformed token -> HTTP 400 no-store
+    const malformedRes = await worker.fetch(
+      new Request("https://specverify.dev/verify/not-a-valid-token", {
+        headers: { Accept: "application/json" },
+      }),
+      signedEnv
+    );
+    expect(malformedRes.status).toBe(400);
+    expect(malformedRes.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("emits explicit unsigned_dev_digest when ATTESTATION_PRIVATE_JWK is unset and renders /verify landing", async () => {
+    const landingRes = await fetchWorker("https://specverify.dev/verify");
+    expect(landingRes.status).toBe(200);
+    assertCleanHumanNavAndZeroClientJs(await landingRes.text());
+
+    const solveRes = await fetchWorker("https://fips.specverify.dev/api/v1/solve?fedramp=high");
+    const body = (await solveRes.json()) as { attestation: { alg: string; mode: string; verify_url: string } };
+    expect(body.attestation.alg).toBe("SHA-256-unsigned");
+    expect(body.attestation.mode).toBe("unsigned_dev_digest");
+
+    const verifyRes = await fetchWorker(body.attestation.verify_url, {
+      headers: { Accept: "application/json" },
+    });
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.headers.get("Cache-Control")).toBe("no-store");
+    const vJson = (await verifyRes.json()) as { valid: boolean; status: string };
+    expect(vJson.valid).toBe(false);
+    expect(vJson.status).toBe("unsigned_dev_digest");
+  });
+});
+
+describe("Nuclear Upgrades #1 & #5: Canonical /traps/* Guides + FedRAMP Diff Ledger (/changelog, /rss.xml, /api/v1/diff)", () => {
+  const fipsTrapSlugs = [
+    "fips-140-2-sunset-vendors",
+    "hipaa-baa-enterprise-tax",
+    "govramp-member-vs-authorized",
+    "govcloud-boundary-split",
+  ];
+  const codesTrapSlugs = [
+    "texas-2026-nec-vs-local",
+    "florida-fbc-9th-edition-cutoff",
+    "chicago-romex-ban-and-title-14n",
+    "california-ab130-reach-code-freeze",
+  ];
+
+  it("serves all 8 /traps/* guides (HTML with FAQPage JSON-LD, .md mirrors, clean nav, 0 KB JS) and lists them in sitemaps", async () => {
+    for (const slug of fipsTrapSlugs) {
+      const res = await fetchWorker(`https://fips.specverify.dev/traps/${slug}`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      assertSecurityHeaders(res);
+      const html = await res.text();
+      expect(html).toContain('"@type":"FAQPage"');
+      expect(html).toContain("/dossier-request");
+      assertCleanHumanNavAndZeroClientJs(html);
+
+      const mdRes = await fetchWorker(`https://fips.specverify.dev/traps/${slug}.md`);
+      expect(mdRes.status).toBe(200);
+      expect(mdRes.headers.get("Content-Type")).toContain("text/markdown");
+    }
+
+    for (const slug of codesTrapSlugs) {
+      const res = await fetchWorker(`https://codes.specverify.dev/traps/${slug}`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      assertSecurityHeaders(res);
+      const html = await res.text();
+      expect(html).toContain('"@type":"FAQPage"');
+      expect(html).toContain("/dossier-request");
+      assertCleanHumanNavAndZeroClientJs(html);
+
+      const mdRes = await fetchWorker(`https://codes.specverify.dev/traps/${slug}`, {
+        headers: { Accept: "text/markdown" },
+      });
+      expect(mdRes.status).toBe(200);
+      expect(mdRes.headers.get("Content-Type")).toContain("text/markdown");
+    }
+
+    const fipsSitemap = await (await fetchWorker("https://fips.specverify.dev/sitemap.xml")).text();
+    for (const slug of fipsTrapSlugs) {
+      expect(fipsSitemap).toContain(`/traps/${slug}</loc>`);
+    }
+    expect(fipsSitemap).toContain("/changelog</loc>");
+
+    const codesSitemap = await (await fetchWorker("https://codes.specverify.dev/sitemap.xml")).text();
+    for (const slug of codesTrapSlugs) {
+      expect(codesSitemap).toContain(`/traps/${slug}</loc>`);
+    }
+    expect(codesSitemap).toContain("/address</loc>");
+  });
+
+  it("serves /changelog (HTML & .md), /rss.xml, /api/v1/diff, and MCP fips_get_changelog", async () => {
+    const htmlRes = await fetchWorker("https://fips.specverify.dev/changelog");
+    expect(htmlRes.status).toBe(200);
+    assertSecurityHeaders(htmlRes);
+    const html = await htmlRes.text();
+    expect(html).toContain("FedRAMP Marketplace Diff Ledger");
+    assertCleanHumanNavAndZeroClientJs(html);
+
+    const mdRes = await fetchWorker("https://fips.specverify.dev/changelog.md");
+    expect(mdRes.status).toBe(200);
+    expect(mdRes.headers.get("Content-Type")).toContain("text/markdown");
+
+    const rssRes = await fetchWorker("https://fips.specverify.dev/rss.xml");
+    expect(rssRes.status).toBe(200);
+    expect(rssRes.headers.get("Content-Type")).toContain("application/rss+xml");
+    const rss = await rssRes.text();
+    expect(rss).toContain("<rss version=\"2.0\"");
+    expect(rss).toContain("<item>");
+
+    const diffRes = await fetchWorker("https://fips.specverify.dev/api/v1/diff?since=2026-12-22");
+    expect(diffRes.status).toBe(200);
+    const diffJson = (await diffRes.json()) as { meta: { latest_dataset_sha256: string }; entry_count: number };
+    expect(diffJson.meta.latest_dataset_sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(diffJson.entry_count).toBeGreaterThanOrEqual(1);
+
+    const badDiff = await fetchWorker("https://fips.specverify.dev/api/v1/diff?since=not-a-date");
+    expect(badDiff.status).toBe(400);
+    expect(badDiff.headers.get("Cache-Control")).toBe("no-store");
+
+    // MCP fips_get_changelog tool
+    const mcpRes = await fetchWorker("https://fips.specverify.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 11,
+        method: "tools/call",
+        params: { name: "fips_get_changelog", arguments: { since: "2026-12-22" } },
+      }),
+    });
+    expect(mcpRes.status).toBe(200);
+    const mcpBody = (await mcpRes.json()) as { result: { content: Array<{ text: string }>; isError?: boolean } };
+    expect(mcpBody.result.isError).toBeFalsy();
+    expect(mcpBody.result.content[0]?.text).toContain("latest_dataset_sha256");
+  });
+});
+
+describe("Nuclear Upgrade #2: Nationwide US Street Address Resolver (/address, /api/v1/address, MCP codes_lookup_address)", () => {
+  it("renders /address HTML & .md, rejects invalid/XSS inputs, and attaches verifiable Ed25519 attestation on /api/v1/address", async () => {
+    const landing = await fetchWorker("https://codes.specverify.dev/address");
+    expect(landing.status).toBe(200);
+    assertCleanHumanNavAndZeroClientJs(await landing.text());
+
+    const landingMd = await fetchWorker("https://codes.specverify.dev/address.md");
+    expect(landingMd.status).toBe(200);
+    expect(landingMd.headers.get("Content-Type")).toContain("text/markdown");
+
+    // Missing q and XSS probe -> 400 no-store
+    const missingQ = await fetchWorker("https://codes.specverify.dev/api/v1/address");
+    expect(missingQ.status).toBe(400);
+    expect(missingQ.headers.get("Cache-Control")).toBe("no-store");
+
+    const xssRes = await fetchWorker(
+      "https://codes.specverify.dev/api/v1/address?q=%3Cscript%3Ealert(1)%3C/script%3E"
+    );
+    expect(xssRes.status).toBe(400);
+    expect(xssRes.headers.get("Cache-Control")).toBe("no-store");
+
+    // MCP tools/list exposes codes_lookup_address
+    const listRes = await fetchWorker("https://codes.specverify.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 21, method: "tools/list", params: {} }),
+    });
+    const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
+    expect(listJson.result.tools.map((t) => t.name)).toContain("codes_lookup_address");
+
+    // Deterministic mocked Census + FEMA BCAT lookup with live Ed25519 attestation
+    const signedEnv = await createEphemeralSignedEnv();
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const u = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (u.includes("geocoding.geo.census.gov")) {
+        return new Response(
+          JSON.stringify({
+            result: {
+              addressMatches: [
+                {
+                  matchedAddress: "111 NW 1ST ST, MIAMI, FL, 33128",
+                  coordinates: { x: -80.1959, y: 25.7748 },
+                  geographies: {
+                    States: [{ STUSAB: "FL", NAME: "Florida", STATE: "12" }],
+                    Counties: [{ NAME: "Miami-Dade County", GEOID: "12086" }],
+                    "Incorporated Places": [{ NAME: "Miami city", BASENAME: "Miami", GEOID: "1245000" }],
+                  },
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          features: [
+            {
+              attributes: {
+                Place: "Miami",
+                County: "Miami-Dade",
+                State: "Florida",
+                State_abbr: "FL",
+                Data_Currency: 1790726400000,
+                Building_Code: "2021 IBC",
+                Res_Code: "2021 IRC",
+                Combined_Hazard_Code: "2",
+                National_Flood_Insurance_Progra: "120650",
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    });
+
+    try {
+      const addrRes = await worker.fetch(
+        new Request(
+          "https://codes.specverify.dev/api/v1/address?q=111+NW+1st+St,+Miami,+FL+33128&project=residential_solar"
+        ),
+        signedEnv
+      );
+      expect(addrRes.status).toBe(200);
+      const addrJson = (await addrRes.json()) as {
+        ok: boolean;
+        resolution_tier: string;
+        city_slug: string;
+        attestation: { alg: string; verify_url: string };
+      };
+      expect(addrJson.ok).toBe(true);
+      expect(addrJson.resolution_tier).toBe("curated_city");
+      expect(addrJson.city_slug).toBe("miami-dade");
+      expect(addrJson.attestation.alg).toBe("Ed25519");
+
+      const verifyRes = await worker.fetch(
+        new Request(addrJson.attestation.verify_url, { headers: { Accept: "application/json" } }),
+        signedEnv
+      );
+      expect(verifyRes.status).toBe(200);
+      expect(((await verifyRes.json()) as { valid: boolean }).valid).toBe(true);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});
+
+describe("Nuclear Upgrade #4: Shift-Left CLI Linter (cli/bin/specverify-check.mjs)", () => {
+  it("lints vendor lists, exits 1 on disqualified vendors, exits 0 on passing vendors, and auto-scans package.json + *.tf", async () => {
+    const signedEnv = await createEphemeralSignedEnv();
+    const server = http.createServer(async (req, res) => {
+      const reqUrl = new URL(req.url || "/", "https://fips.specverify.dev");
+      const wRes = await worker.fetch(new Request(reqUrl.toString(), { method: req.method }), signedEnv);
+      res.statusCode = wRes.status;
+      for (const [k, v] of wRes.headers.entries()) {
+        res.setHeader(k, v);
+      }
+      res.end(await wRes.text());
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    const port = typeof addr === "object" && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const cliPath = path.resolve(process.cwd(), "cli/bin/specverify-check.mjs");
+
+    const runCli = (args: string[]) =>
+      new Promise<{ status: number; stdout: string; stderr: string }>((resolve) => {
+        execFile(process.execPath, [cliPath, ...args], { encoding: "utf8" }, (err, stdout, stderr) => {
+          const code = err && typeof (err as { code?: unknown }).code === "number"
+            ? (err as { code: number }).code
+            : err
+              ? 1
+              : 0;
+          resolve({ status: code, stdout, stderr });
+        });
+      });
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sv-cli-test-"));
+    try {
+      // 1. Failing stack: aws (passes) + datadog + figma (fail) -> exit 1
+      const failRun = await runCli([
+        "fips",
+        "--vendors",
+        "aws,datadog,figma",
+        "--require-fips",
+        "--require-hipaa",
+        "--api-base",
+        baseUrl,
+      ]);
+      expect(failRun.status).toBe(1);
+      expect(failRun.stdout).toContain("Amazon Web Services");
+      expect(failRun.stdout).toContain("PASS");
+      expect(failRun.stdout).toContain("FAIL");
+      expect(failRun.stdout).toContain("https://specverify.dev/verify/sv1.");
+
+      // 2. Passing stack in Markdown format -> exit 0
+      const passRun = await runCli([
+        "fips",
+        "--vendors",
+        "aws,gcp",
+        "--require-fips",
+        "--require-hipaa",
+        "--format",
+        "markdown",
+        "--api-base",
+        baseUrl,
+      ]);
+      expect(passRun.status).toBe(0);
+      expect(passRun.stdout).toContain("✅ PASS");
+      expect(passRun.stdout).toContain("[Verify Audit Receipt](https://specverify.dev/verify/sv1.");
+
+      // 3. Auto-scan package.json + Terraform *.tf
+      fs.writeFileSync(
+        path.join(tmpDir, "package.json"),
+        JSON.stringify({ dependencies: { "@aws-sdk/client-s3": "^3.0.0", "dd-trace": "^5.0.0" } })
+      );
+      fs.writeFileSync(
+        path.join(tmpDir, "main.tf"),
+        'provider "google" {\n  project = "demo"\n}\n'
+      );
+      const scanRun = await runCli([
+        "fips",
+        "--scan",
+        tmpDir,
+        "--require-fips",
+        "--format",
+        "json",
+        "--api-base",
+        baseUrl,
+      ]);
+      expect(scanRun.status).toBe(1); // datadog fails FIPS 140-3 validated
+      const scanJson = JSON.parse(scanRun.stdout) as {
+        passed: boolean;
+        results: Array<{ slug: string; status: string }>;
+      };
+      expect(scanJson.passed).toBe(false);
+      expect(scanJson.results.map((r) => r.slug).sort()).toEqual(["aws", "datadog", "gcp"]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
 });

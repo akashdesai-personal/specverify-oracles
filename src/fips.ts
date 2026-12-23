@@ -8,6 +8,9 @@ import {
   readBoundedText,
   securityHeaders,
 } from "./security";
+import { handleFipsTrapRequest, getFipsTrapSitemapPaths } from "./traps";
+import { handleFipsChangelogRequest, getLatestFedrampSha256 } from "./changelog";
+import { createAttestation, getCachedDatasetSha256 } from "./attestation";
 
 export type Fips140_3Status =
   | "validated"
@@ -1301,6 +1304,8 @@ export function getFipsSitemapPaths(): string[] {
     "/fedramp",
     "/solver",
     "/compare",
+    "/changelog",
+    ...getFipsTrapSitemapPaths(),
     "/about",
     "/privacy",
     "/terms",
@@ -1611,6 +1616,13 @@ export async function handleFipsRequest(
         : trimmedPath;
   const effectiveFmt = isTopMd ? "md" : fmt;
 
+  // Delegate canonical trap guides (/traps, /traps/*) and FedRAMP diff ledger (/changelog, /rss.xml, /api/v1/diff)
+  const trapRes = handleFipsTrapRequest(request, url);
+  if (trapRes) return trapRes;
+
+  const changelogRes = handleFipsChangelogRequest(request, url);
+  if (changelogRes) return changelogRes;
+
   // API: /api/v1/query
   if (pathname === "/api/v1/query") {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -1681,6 +1693,33 @@ export async function handleFipsRequest(
     });
     if (error) return jsonResponse(error, 400, "no-store");
     const out = solveVendors(filters);
+    const datasetSha256 = await getCachedDatasetSha256("fips-bundle", {
+      fedramp_sha256: getLatestFedrampSha256(),
+      vendors: VENDORS,
+    });
+    const filterSummary = Object.entries(out.query)
+      .filter(([, v]) => v !== undefined && v !== "" && v !== "any")
+      .map(([k, v]) => `${k}=${String(v)}`)
+      .join(", ");
+    const att = await createAttestation({
+      domain: "fips.specverify.dev",
+      endpoint: "/api/v1/solve",
+      verifiedAt: out.verified_at,
+      datasetSha256,
+      queryInput: out.query,
+      verdictData: {
+        match_slugs: out.matches.map((m) => m.slug),
+        disqualified_slugs: out.disqualified_with_reason.map((d) => d.slug),
+        verified_at: out.verified_at,
+      },
+      querySummary: filterSummary || "all vendors (unfiltered)",
+      verdictSummary: `${out.matches.length} matched (${out.matches
+        .slice(0, 5)
+        .map((m) => m.slug)
+        .join(", ")}${out.matches.length > 5 ? ", …" : ""}); ${out.disqualified_with_reason.length} disqualified`,
+      primarySourceUrls: out.source_urls,
+      env,
+    });
     return jsonResponse({
       query: out.query,
       match_count: out.matches.length,
@@ -1689,6 +1728,7 @@ export async function handleFipsRequest(
       disqualified_with_reason: out.disqualified_with_reason,
       verified_at: out.verified_at,
       source_urls: out.source_urls,
+      attestation: compact ? att.compact : att.attestation,
     });
   }
 

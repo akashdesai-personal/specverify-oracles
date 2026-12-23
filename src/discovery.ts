@@ -12,6 +12,7 @@ export interface Env {
   INDEXNOW_KEY_HUB?: string;
   INDEXNOW_KEY_FIPS?: string;
   INDEXNOW_KEY_CODES?: string;
+  ATTESTATION_PRIVATE_JWK?: string;
   [key: string]: string | undefined;
 }
 
@@ -39,7 +40,7 @@ const ALLOWED_AI_AND_SEARCH_BOTS = [
   "Bingbot",
 ] as const;
 
-const LASTMOD_DATE = "2026-12-22";
+const LASTMOD_DATE = "2026-12-23";
 
 export function resolveOrigin(hostKind: HostKind, env: Env): string {
   if (hostKind === "fips") return (env.FIPS_ORIGIN || DEFAULT_ORIGINS.fips).replace(/\/+$/, "");
@@ -72,8 +73,13 @@ export function buildLlmsTxt(hostKind: HostKind, env: Env): string {
 
 ## Key Machine Endpoints
 - Deterministic Query API: ${origin}/api/v1/query
-- Single-Round-Trip Requirement Solver: ${origin}/api/v1/solve
+- Single-Round-Trip Requirement Solver (with Ed25519 signed attestation): ${origin}/api/v1/solve
 - Multi-Vendor Delta Comparison: POST ${origin}/api/v1/compare
+- Nightly FedRAMP Marketplace Diff API: ${origin}/api/v1/diff
+- Human & Markdown Diff Ledger: ${origin}/changelog (${origin}/changelog.md)
+- FedRAMP Diff RSS 2.0 Feed: ${origin}/rss.xml
+- Canonical Compliance Trap Guides: ${origin}/traps
+- Public Ed25519 JWKS: ${origin}/.well-known/specverify-jwks.json
 - Zero-Auth Streamable HTTP MCP: POST ${origin}/mcp
 - OpenAPI 3.1 Specification: ${origin}/openapi.json
 - XML Sitemap: ${origin}/sitemap.xml
@@ -99,9 +105,13 @@ export function buildLlmsTxt(hostKind: HostKind, env: Env): string {
 > Primary-source US Municipal Building Code Adoption, Authority Having Jurisdiction (AHJ), local amendment trap, and NREL SolarAPP+ eligibility index across 25+ major US cities/counties and all 50 states + DC.
 
 ## Key Machine Endpoints
+- Nationwide US Street Address Resolver (30,467 FEMA BCAT jurisdictions + 25 curated AHJs + Ed25519 attestation): ${origin}/api/v1/address
+- Interactive Address Lookup Page: ${origin}/address (${origin}/address.md)
 - Deterministic City & State Query API: ${origin}/api/v1/query
-- Project-Type Code & Permit Solver: ${origin}/api/v1/solve
+- Project-Type Code & Permit Solver (with Ed25519 signed attestation): ${origin}/api/v1/solve
 - Multi-City Delta Comparison: POST ${origin}/api/v1/compare
+- Canonical Building-Code Trap Guides: ${origin}/traps
+- Public Ed25519 JWKS: ${origin}/.well-known/specverify-jwks.json
 - Zero-Auth Streamable HTTP MCP: POST ${origin}/mcp
 - OpenAPI 3.1 Specification: ${origin}/openapi.json
 - XML Sitemap: ${origin}/sitemap.xml
@@ -135,7 +145,9 @@ export function buildLlmsTxt(hostKind: HostKind, env: Env): string {
 ${oracleLines}
 
 ## Machine & MCP Endpoints
-- Combined MCP Server (FIPS + Building Codes): POST ${origin}/mcp
+- Combined MCP Server (FIPS + Building Codes + Address Lookup + Changelog): POST ${origin}/mcp
+- Stateless Ed25519 Compliance Receipt Verifier: ${origin}/verify
+- Public Ed25519 Verification Key (JWKS): ${origin}/.well-known/specverify-jwks.json
 - MCP Integration Documentation: ${origin}/mcp-docs.md
 - Hub OpenAPI 3.1 Specification: ${origin}/openapi.json
 - Hub Sitemap: ${origin}/sitemap.xml
@@ -269,6 +281,47 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
             },
           },
         },
+        "/api/v1/diff": {
+          get: {
+            operationId: "getFedrampChangelogDiff",
+            summary: "Nightly FedRAMP Marketplace cryptographic diff ledger",
+            parameters: [
+              { name: "since", in: "query", schema: { type: "string", format: "date" }, description: "ISO date filter (YYYY-MM-DD)" },
+            ],
+            responses: {
+              "200": { description: "Dated FedRAMP additions, removals, status/impact transitions, and SHA-256 hashes" },
+              "400": { description: "Self-healing validation error for malformed date" },
+            },
+          },
+        },
+        "/changelog": {
+          get: {
+            operationId: "getFedrampChangelogPage",
+            summary: "Human and Markdown FedRAMP Marketplace diff ledger (/changelog and /changelog.md)",
+            responses: { "200": { description: "HTML, Markdown, or JSON diff ledger" } },
+          },
+        },
+        "/rss.xml": {
+          get: {
+            operationId: "getFedrampChangelogRss",
+            summary: "RSS 2.0 feed of nightly FedRAMP Marketplace changes",
+            responses: { "200": { description: "RSS 2.0 XML feed" } },
+          },
+        },
+        "/traps": {
+          get: {
+            operationId: "listFipsTrapGuides",
+            summary: "Canonical counter-positioning enterprise compliance trap guides",
+            responses: { "200": { description: "HTML, Markdown, or JSON trap guides index" } },
+          },
+        },
+        "/.well-known/specverify-jwks.json": {
+          get: {
+            operationId: "getSpecVerifyJwksFips",
+            summary: "Public RFC 8037 Ed25519 JWKS for verifying solver compliance attestations",
+            responses: { "200": { description: "JSON Web Key Set (OKP Ed25519)" } },
+          },
+        },
         "/mcp": mcpPathItem,
       },
     };
@@ -357,6 +410,44 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
             },
           },
         },
+        "/api/v1/address": {
+          get: {
+            operationId: "resolveAddressBuildingCodes",
+            summary: "Resolve any US street address across 30,467 FEMA BCAT jurisdictions, 25 curated AHJs, and 51 state baselines",
+            parameters: [
+              { name: "q", in: "query", required: true, schema: { type: "string" }, description: "US street address (e.g. '111 NW 1st St, Miami, FL 33128')" },
+              { name: "project", in: "query", schema: { type: "string", enum: ["residential_solar", "commercial_ti", "adu", "ev_charger", "heat_pump"] } },
+              { name: "format", in: "query", schema: { type: "string", enum: ["full", "compact", "json", "md"] } },
+              { name: "fields", in: "query", schema: { type: "string" }, description: "Comma-separated allowlisted response fields" },
+            ],
+            responses: {
+              "200": { description: "Resolved building codes, FEMA BCAT hazard profile, amendment traps, and Ed25519 attestation" },
+              "400": { description: "Self-healing validation error" },
+              "404": { description: "Address not matched by US Census Geocoder" },
+            },
+          },
+        },
+        "/address": {
+          get: {
+            operationId: "getAddressLookupPage",
+            summary: "0-KB-JS HTML & Markdown street-address building code lookup form",
+            responses: { "200": { description: "HTML or Markdown address lookup page" } },
+          },
+        },
+        "/traps": {
+          get: {
+            operationId: "listCodesTrapGuides",
+            summary: "Canonical counter-positioning US building code and permitting trap guides",
+            responses: { "200": { description: "HTML, Markdown, or JSON trap guides index" } },
+          },
+        },
+        "/.well-known/specverify-jwks.json": {
+          get: {
+            operationId: "getSpecVerifyJwksCodes",
+            summary: "Public RFC 8037 Ed25519 JWKS for verifying solver compliance attestations",
+            responses: { "200": { description: "JSON Web Key Set (OKP Ed25519)" } },
+          },
+        },
         "/mcp": mcpPathItem,
       },
     };
@@ -374,6 +465,34 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
     "x-specverify-oracles": SPECVERIFY_ORACLES,
     paths: {
       "/mcp": mcpPathItem,
+      "/verify": {
+        get: {
+          operationId: "getAttestationVerifier",
+          summary: "Stateless Ed25519 compliance attestation verifier landing page and JSON key info",
+          responses: { "200": { description: "HTML, Markdown, or JSON verifier metadata" } },
+        },
+      },
+      "/verify/{token}": {
+        get: {
+          operationId: "verifyAttestationReceipt",
+          summary: "Verify a stateless Ed25519 SpecVerify compliance attestation token live at the edge",
+          parameters: [
+            { name: "token", in: "path", required: true, schema: { type: "string" }, description: "Compact sv1.<payload>.<signature> attestation token" },
+          ],
+          responses: {
+            "200": { description: "Valid Ed25519 signature (or explicit unsigned dev digest) receipt" },
+            "400": { description: "Malformed attestation token" },
+            "422": { description: "Tampered or invalid Ed25519 signature" },
+          },
+        },
+      },
+      "/.well-known/specverify-jwks.json": {
+        get: {
+          operationId: "getSpecVerifyJwksHub",
+          summary: "Public RFC 8037 Ed25519 JSON Web Key Set for offline verification",
+          responses: { "200": { description: "Public Ed25519 JWKS" } },
+        },
+      },
       "/": {
         get: {
           operationId: "getHubDirectory",

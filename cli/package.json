@@ -1,0 +1,38 @@
+{
+  "name": "specverify-check",
+  "version": "1.0.0",
+  "description": "Zero-dependency shift-left compliance linter for FedRAMP, NIST FIPS 140-3, HIPAA BAA, and US municipal building codes backed by SpecVerify cryptographically signed attestations.",
+  "type": "module",
+  "bin": {
+    "specverify-check": "./bin/specverify-check.mjs"
+  },
+  "files": [
+    "bin/",
+    "action.yml",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {},
+  "keywords": [
+    "fips-140-3",
+    "fedramp",
+    "hipaa",
+    "govramp",
+    "compliance",
+    "shift-left",
+    "building-codes",
+    "ahj",
+    "solarapp",
+    "ci-cd",
+    "specverify"
+  ],
+  "license": "MIT",
+  "homepage": "https://specverify.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/specverify/specverify-oracles.git",
+    "directory": "cli"
+  }
+}

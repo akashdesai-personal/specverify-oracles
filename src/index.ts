@@ -4,6 +4,7 @@ import { handleDiscoveryRequest, resolveOrigin, type Env, type HostKind } from "
 import { handleMcpRequest } from "./mcp";
 import { handleFipsRequest } from "./fips";
 import { handleCodesRequest } from "./codes";
+import { handleVerifyRequest, handleWellKnownJwksRequest } from "./attestation";
 
 function resolveHostKind(url: URL): HostKind {
   const host = url.hostname.toLowerCase();
@@ -116,6 +117,12 @@ export default {
       return new Response(INLINE_FAVICON_SVG, { status: 200, headers });
     }
 
+    // 3b. Public Ed25519 JWKS endpoint for stateless compliance attestations
+    if (url.pathname === "/.well-known/specverify-jwks.json") {
+      const jwksRes = await handleWellKnownJwksRequest(request, env);
+      return decorateResponse(jwksRes, hostKind, url, env);
+    }
+
     try {
       // 4. Discovery files (/robots.txt, /llms.txt, /openapi.json, /sitemap.xml, /<INDEXNOW_KEY>.txt)
       const discoveryRes = handleDiscoveryRequest(hostKind, request, url, env);
@@ -127,6 +134,18 @@ export default {
       if (url.pathname === "/mcp") {
         const mcpRes = await handleMcpRequest(hostKind, request, url, env);
         return decorateResponse(mcpRes, hostKind, url, env);
+      }
+
+      // 5b. Stateless Ed25519 attestation receipt verifier (/verify and /verify/<token>) on hub
+      if (
+        hostKind === "hub" &&
+        (url.pathname === "/verify" ||
+          url.pathname === "/verify/" ||
+          url.pathname === "/verify.md" ||
+          url.pathname.startsWith("/verify/"))
+      ) {
+        const verifyRes = await handleVerifyRequest(request, url, env);
+        return decorateResponse(verifyRes, hostKind, url, env);
       }
 
       // 6. Delegate to host-specific application handler

@@ -1,0 +1,61 @@
+name: Nightly FedRAMP Marketplace Diff
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync live FedRAMP Marketplace JSON and compute diff
+        run: node scripts/sync-fedramp-diff.mjs
+
+      - name: Check for dataset changes
+        id: changes
+        run: |
+          if git diff --quiet data/fedramp-index.json data/fedramp-changelog.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Typecheck and run Vitest suite
+        run: npm run typecheck && npm test
+
+      - name: Commit updated FedRAMP index and diff ledger
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "specverify-bot[bot]"
+          git config user.email "specverify-bot@users.noreply.github.com"
+          git add data/fedramp-index.json data/fedramp-changelog.json
+          git commit -m "data: nightly FedRAMP Marketplace diff sync ($(date -u +%Y-%m-%d))"
+          git push
+
+      - name: Deploy Cloudflare Worker (if CLOUDFLARE_API_TOKEN is configured)
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "${CLOUDFLARE_API_TOKEN}" ]; then
+            npx wrangler deploy
+          else
+            echo "CLOUDFLARE_API_TOKEN not configured; skipping Worker deploy."
+          fi

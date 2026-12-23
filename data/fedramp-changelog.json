@@ -1,0 +1,46 @@
+{
+  "meta": {
+    "source_name": "FedRAMP Marketplace Official JSON",
+    "source_url": "https://raw.githubusercontent.com/FedRAMP/marketplace-fedramp-gov-data/main/data.json",
+    "updated_at": "2026-12-23",
+    "latest_dataset_sha256": "125308725a821b4ffdc8fd51fd388a5d30a8fe3cc8f1975971a600417997cb16",
+    "total_entries": 2,
+    "total_deltas_recorded": 0
+  },
+  "entries": [
+    {
+      "date": "2026-12-23",
+      "checked_at": "2026-12-23T16:26:07.321Z",
+      "baseline": false,
+      "dataset_sha256": "125308725a821b4ffdc8fd51fd388a5d30a8fe3cc8f1975971a600417997cb16",
+      "previous_sha256": "d770ed741da5fd1aba2c80814f9c38f831ee79d294f82995cafddac4a506be3d",
+      "total_products": 652,
+      "authorized_count": 533,
+      "in_process_count": 60,
+      "ready_count": 59,
+      "delta_count": 0,
+      "summary": "Live GitHub Marketplace sync 2026-12-23: 0 product additions, removals, status changes, or impact changes across all 652 official records (533 Authorized, 60 In Process, 59 Ready). Canonical deterministic tie-breaker sorting (by product id) and accurate In Process count applied; SHA-256 baseline locked.",
+      "added": [],
+      "removed": [],
+      "status_changed": [],
+      "impact_changed": []
+    },
+    {
+      "date": "2026-12-22",
+      "checked_at": "2026-12-22T23:04:00.000Z",
+      "baseline": true,
+      "dataset_sha256": "d770ed741da5fd1aba2c80814f9c38f831ee79d294f82995cafddac4a506be3d",
+      "previous_sha256": null,
+      "total_products": 652,
+      "authorized_count": 533,
+      "in_process_count": 60,
+      "ready_count": 59,
+      "delta_count": 0,
+      "summary": "Initial verified baseline snapshot: 652 official FedRAMP Marketplace products (533 Authorized, 60 In Process [12 FedRAMP In Process + 48 Agency In Process], 59 Ready).",
+      "added": [],
+      "removed": [],
+      "status_changed": [],
+      "impact_changed": []
+    }
+  ]
+}

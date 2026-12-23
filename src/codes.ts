@@ -8,6 +8,9 @@ import {
   readBoundedText,
   securityHeaders,
 } from "./security";
+import { handleCodesTrapRequest, getCodesTrapSitemapPaths } from "./traps";
+import { handleCodesAddressRoute } from "./codes-address";
+import { createAttestation, getCachedDatasetSha256 } from "./attestation";
 
 export type ProjectType =
   | "residential_solar"
@@ -287,6 +290,7 @@ const SOLVER_FULL_FIELDS = new Set<string>([
   "disqualified_with_reason",
   "verified_at",
   "source_urls",
+  "attestation",
 ]);
 
 const SOLVER_COMPACT_FIELDS = new Set<string>([
@@ -297,6 +301,7 @@ const SOLVER_COMPACT_FIELDS = new Set<string>([
   "disqualified_with_reason",
   "top_traps",
   "verified_at",
+  "attestation",
 ]);
 
 function suggestCities(query: string, limit = 3): string[] {
@@ -1727,7 +1732,17 @@ function renderStaticPage(slug: "about" | "privacy" | "terms" | "contact", origi
 // =========================================================================
 
 export function getCodesSitemapPaths(): string[] {
-  const paths = ["/", "/solver", "/compare", "/about", "/privacy", "/terms", "/contact"];
+  const paths = [
+    "/",
+    "/address",
+    "/solver",
+    "/compare",
+    ...getCodesTrapSitemapPaths(),
+    "/about",
+    "/privacy",
+    "/terms",
+    "/contact",
+  ];
   for (const c of CITIES) {
     paths.push(`/city/${c.slug}`);
   }
@@ -1973,6 +1988,17 @@ export async function handleCodesRequest(
       : isMdExt
         ? pathname.slice(0, -3) || "/"
         : pathname;
+
+  // --- Nationwide Address Lookup (/address, /api/v1/address) & Trap Guides (/traps/*) ---
+  if (
+    cleanPath === "/address" ||
+    cleanPath === "/api/v1/address"
+  ) {
+    return handleCodesAddressRoute(request, url, env);
+  }
+
+  const trapRes = handleCodesTrapRequest(request, url);
+  if (trapRes) return trapRes;
 
   // --- API routes ---
   if (cleanPath === "/api/v1/query") {
@@ -2285,7 +2311,35 @@ export async function handleCodesRequest(
       ? evaluateCityProject(city, projectType)
       : evaluateStateProject(stateHit!.abbr, stateHit!.record, projectType);
     const compact = rawFormat === "compact";
-    const payload = compact ? compactSolver(ev) : ev;
+    const datasetSha256 = await getCachedDatasetSha256("codes-bundle", DATA);
+    const att = await createAttestation({
+      domain: "codes.specverify.dev",
+      endpoint: "/api/v1/solve",
+      verifiedAt: ev.verified_at,
+      datasetSha256,
+      queryInput: {
+        city: city?.slug ?? null,
+        state: stateHit?.abbr ?? city?.state ?? null,
+        project_type: projectType,
+      },
+      verdictData: {
+        jurisdiction: ev.jurisdiction,
+        project_type: ev.project_type,
+        codes: ev.codes,
+        solarapp_eligible: ev.solarapp_eligible,
+        disqualified_with_reason: ev.disqualified_with_reason,
+        verified_at: ev.verified_at,
+      },
+      querySummary: `${ev.jurisdiction} (${projectType})`,
+      verdictSummary: `IBC: ${ev.codes.ibc} | NEC: ${ev.codes.nec} | SolarAPP+: ${String(ev.solarapp_eligible)} | Disqualifications: ${ev.disqualified_with_reason.length}`,
+      primarySourceUrls: ev.source_urls,
+      env,
+    });
+    const basePayload = compact ? compactSolver(ev) : ev;
+    const payload = {
+      ...basePayload,
+      attestation: compact ? att.compact : att.attestation,
+    };
 
     const rawFields = normParams.get("fields");
     if (rawFields) {

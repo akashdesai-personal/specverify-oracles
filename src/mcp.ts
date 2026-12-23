@@ -3,6 +3,23 @@ import type { Env, HostKind } from "./discovery";
 import { resolveOrigin } from "./discovery";
 import { getFipsMcpTools, callFipsMcpTool } from "./fips";
 import { getCodesMcpTools, callCodesMcpTool } from "./codes";
+import { CODES_ADDRESS_MCP_TOOL, callCodesAddressMcpTool } from "./codes-address";
+import { getFipsChangelogSummary } from "./changelog";
+
+const FIPS_CHANGELOG_MCP_TOOL: McpToolDefinition = {
+  name: "fips_get_changelog",
+  description:
+    "Retrieve the nightly FedRAMP Marketplace cryptographic diff ledger showing additions, removals, status transitions, impact-level changes, and canonical SHA-256 dataset hashes.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      since: {
+        type: "string",
+        description: "Optional ISO date filter (YYYY-MM-DD) returning entries on or after this date.",
+      },
+    },
+  },
+};
 
 export interface McpToolDefinition {
   name: string;
@@ -93,8 +110,14 @@ function getToolsForHost(hostKind: HostKind): {
   fipsNames: Set<string>;
   codesNames: Set<string>;
 } {
-  const fipsTools = hostKind === "fips" || hostKind === "hub" ? getFipsMcpTools() : [];
-  const codesTools = hostKind === "codes" || hostKind === "hub" ? getCodesMcpTools() : [];
+  const fipsTools: McpToolDefinition[] =
+    hostKind === "fips" || hostKind === "hub"
+      ? [...getFipsMcpTools(), FIPS_CHANGELOG_MCP_TOOL]
+      : [];
+  const codesTools: McpToolDefinition[] =
+    hostKind === "codes" || hostKind === "hub"
+      ? [...getCodesMcpTools(), CODES_ADDRESS_MCP_TOOL as unknown as McpToolDefinition]
+      : [];
 
   const fipsNames = new Set(fipsTools.map((t) => t.name));
   const codesNames = new Set(codesTools.map((t) => t.name));
@@ -226,6 +249,28 @@ export async function handleMcpRequest(
     }
 
     try {
+      if (toolName === "fips_get_changelog" && fipsNames.has(toolName)) {
+        const since = typeof toolArgs.since === "string" ? toolArgs.since.trim() : null;
+        if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) {
+          return jsonRpcSuccess(id, {
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  error: "Invalid 'since' date format; expected YYYY-MM-DD",
+                  received: since,
+                }),
+              },
+            ],
+            isError: true,
+          });
+        }
+        return jsonRpcSuccess(id, normalizeToolResult(getFipsChangelogSummary(since)));
+      }
+      if (toolName === "codes_lookup_address" && codesNames.has(toolName)) {
+        const rawResult = await callCodesAddressMcpTool(toolArgs, resolveOrigin("codes", env));
+        return jsonRpcSuccess(id, normalizeToolResult(rawResult));
+      }
       if (fipsNames.has(toolName)) {
         const rawResult = await callFipsMcpTool(toolName, toolArgs);
         return jsonRpcSuccess(id, normalizeToolResult(rawResult));

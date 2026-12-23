@@ -1,0 +1,131 @@
+name: "SpecVerify Compliance & Building Code Check"
+description: "Shift-left CI/CD linter for FedRAMP, NIST FIPS 140-3, HIPAA BAA, and US municipal building codes with Ed25519 audit receipts."
+author: "SpecVerify Media"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  mode:
+    description: "Check mode: 'fips' or 'codes'"
+    required: false
+    default: "fips"
+  vendors:
+    description: "Comma-separated vendor slugs for mode=fips (e.g. aws,datadog,figma)"
+    required: false
+    default: ""
+  file:
+    description: "Path to YAML/JSON vendor manifest for mode=fips"
+    required: false
+    default: ""
+  scan:
+    description: "Directory to auto-scan package.json and *.tf Terraform files (e.g. '.')"
+    required: false
+    default: ""
+  require-fips:
+    description: "Require active NIST FIPS 140-3 ('true', 'validated', 'strict', 'govcloud_ok', 'no_sunset_risk')"
+    required: false
+    default: ""
+  require-hipaa:
+    description: "Require HIPAA BAA availability ('true' or 'false')"
+    required: false
+    default: "false"
+  require-fedramp:
+    description: "Require FedRAMP authorization ('true', 'required', 'high', 'moderate', 'low', 'li-saas', '20x')"
+    required: false
+    default: ""
+  require-govramp:
+    description: "Require GovRAMP authorization ('true' or 'false')"
+    required: false
+    default: "false"
+  no-govcloud:
+    description: "Disallow vendors requiring isolated GovCloud-only boundaries ('true' or 'false')"
+    required: false
+    default: "false"
+  address:
+    description: "US street address for mode=codes"
+    required: false
+    default: ""
+  project:
+    description: "Project type for mode=codes (residential_solar|commercial_ti|adu|ev_charger|heat_pump)"
+    required: false
+    default: ""
+  require-solarapp:
+    description: "Fail if SolarAPP+ is not adopted ('true' or 'false')"
+    required: false
+    default: "false"
+  format:
+    description: "Output format: markdown | table | json"
+    required: false
+    default: "markdown"
+
+outputs:
+  passed:
+    description: "'true' if all compliance gates passed, 'false' otherwise"
+    value: ${{ steps.run-check.outputs.passed }}
+  verify_url:
+    description: "Ed25519-signed SpecVerify Audit Verification Receipt URL"
+    value: ${{ steps.run-check.outputs.verify_url }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run specverify-check
+      id: run-check
+      shell: bash
+      env:
+        SV_MODE: ${{ inputs.mode }}
+        SV_VENDORS: ${{ inputs.vendors }}
+        SV_FILE: ${{ inputs.file }}
+        SV_SCAN: ${{ inputs.scan }}
+        SV_REQUIRE_FIPS: ${{ inputs.require-fips }}
+        SV_REQUIRE_HIPAA: ${{ inputs.require-hipaa }}
+        SV_REQUIRE_FEDRAMP: ${{ inputs.require-fedramp }}
+        SV_REQUIRE_GOVRAMP: ${{ inputs.require-govramp }}
+        SV_NO_GOVCLOUD: ${{ inputs.no-govcloud }}
+        SV_ADDRESS: ${{ inputs.address }}
+        SV_PROJECT: ${{ inputs.project }}
+        SV_REQUIRE_SOLARAPP: ${{ inputs.require-solarapp }}
+        SV_FORMAT: ${{ inputs.format }}
+      run: |
+        set +e
+        ARGS=("$SV_MODE" "--format" "$SV_FORMAT")
+        if [ "$SV_MODE" = "fips" ]; then
+          [ -n "$SV_VENDORS" ] && ARGS+=("--vendors" "$SV_VENDORS")
+          [ -n "$SV_FILE" ] && ARGS+=("--file" "$SV_FILE")
+          [ -n "$SV_SCAN" ] && ARGS+=("--scan" "$SV_SCAN")
+          if [ "$SV_REQUIRE_FIPS" = "true" ]; then
+            ARGS+=("--require-fips")
+          elif [ -n "$SV_REQUIRE_FIPS" ] && [ "$SV_REQUIRE_FIPS" != "false" ]; then
+            ARGS+=("--require-fips" "$SV_REQUIRE_FIPS")
+          fi
+          [ "$SV_REQUIRE_HIPAA" = "true" ] && ARGS+=("--require-hipaa")
+          if [ "$SV_REQUIRE_FEDRAMP" = "true" ]; then
+            ARGS+=("--require-fedramp")
+          elif [ -n "$SV_REQUIRE_FEDRAMP" ] && [ "$SV_REQUIRE_FEDRAMP" != "false" ]; then
+            ARGS+=("--require-fedramp" "$SV_REQUIRE_FEDRAMP")
+          fi
+          [ "$SV_REQUIRE_GOVRAMP" = "true" ] && ARGS+=("--require-govramp")
+          [ "$SV_NO_GOVCLOUD" = "true" ] && ARGS+=("--no-govcloud")
+        else
+          [ -n "$SV_ADDRESS" ] && ARGS+=("--address" "$SV_ADDRESS")
+          [ -n "$SV_PROJECT" ] && ARGS+=("--project" "$SV_PROJECT")
+          [ "$SV_REQUIRE_SOLARAPP" = "true" ] && ARGS+=("--require-solarapp")
+        fi
+
+        OUTPUT=$(node "${{ github.action_path }}/bin/specverify-check.mjs" "${ARGS[@]}")
+        EXIT_CODE=$?
+        echo "$OUTPUT"
+
+        if [ -n "$GITHUB_STEP_SUMMARY" ] && [ "$SV_FORMAT" = "markdown" ]; then
+          echo "$OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+        VERIFY_URL=$(echo "$OUTPUT" | grep -Eo 'https://specverify\.dev/verify/[A-Za-z0-9._-]+' | head -n 1)
+        echo "verify_url=$VERIFY_URL" >> "$GITHUB_OUTPUT"
+        if [ "$EXIT_CODE" -eq 0 ]; then
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$EXIT_CODE"

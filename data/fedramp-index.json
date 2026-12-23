@@ -3,9 +3,10 @@
     "source_name": "FedRAMP Marketplace Official JSON",
     "source_url": "https://raw.githubusercontent.com/FedRAMP/marketplace-fedramp-gov-data/main/data.json",
     "verified_at": "2026-12-23",
+    "dataset_sha256": "125308725a821b4ffdc8fd51fd388a5d30a8fe3cc8f1975971a600417997cb16",
     "total_products": 652,
     "authorized_count": 533,
-    "in_process_count": 0,
+    "in_process_count": 60,
     "ready_count": 59
   },
   "products": [
@@ -864,23 +865,6 @@
       "marketplace_url": "https://marketplace.fedramp.gov/products/FR2235965777"
     },
     {
-      "id": "FR2317253567",
-      "slug": "palo-alto-networks-inc-gcs-high",
-      "csp": "Palo Alto Networks, Inc.",
-      "cso": "GCS-HIGH",
-      "status": "FedRAMP Authorized",
-      "impact_level": "High",
-      "service_model": [
-        "SaaS"
-      ],
-      "deployment_model": "Government Community Cloud",
-      "auth_date": "2024-12-09",
-      "ready_date": "2023-03-20",
-      "authorizations": 3,
-      "reuses": 9,
-      "marketplace_url": "https://marketplace.fedramp.gov/products/FR2317253567"
-    },
-    {
       "id": "FR2001619337",
       "slug": "palo-alto-networks-inc-idira-identity-security-government-services-platf",
       "csp": "Palo Alto Networks, Inc.",
@@ -896,6 +880,23 @@
       "authorizations": 3,
       "reuses": 7,
       "marketplace_url": "https://marketplace.fedramp.gov/products/FR2001619337"
+    },
+    {
+      "id": "FR2317253567",
+      "slug": "palo-alto-networks-inc-gcs-high",
+      "csp": "Palo Alto Networks, Inc.",
+      "cso": "GCS-HIGH",
+      "status": "FedRAMP Authorized",
+      "impact_level": "High",
+      "service_model": [
+        "SaaS"
+      ],
+      "deployment_model": "Government Community Cloud",
+      "auth_date": "2024-12-09",
+      "ready_date": "2023-03-20",
+      "authorizations": 3,
+      "reuses": 9,
+      "marketplace_url": "https://marketplace.fedramp.gov/products/FR2317253567"
     },
     {
       "id": "FR2414158717",
@@ -1566,23 +1567,6 @@
       "marketplace_url": "https://marketplace.fedramp.gov/products/FR2230252267"
     },
     {
-      "id": "FR2308159208",
-      "slug": "snowflake-inc-the-data-cloud-on-aws-govcloud-high",
-      "csp": "Snowflake Inc.",
-      "cso": "The Data Cloud on AWS GovCloud (High)",
-      "status": "FedRAMP Authorized",
-      "impact_level": "High",
-      "service_model": [
-        "SaaS"
-      ],
-      "deployment_model": "Government Community Cloud",
-      "auth_date": "2023-12-08",
-      "ready_date": "No FRR Dat",
-      "authorizations": 1,
-      "reuses": 5,
-      "marketplace_url": "https://marketplace.fedramp.gov/products/FR2308159208"
-    },
-    {
       "id": "FR1809360202A",
       "slug": "snowflake-inc-the-data-cloud-on-azure-government-high",
       "csp": "Snowflake Inc.",
@@ -1598,6 +1582,23 @@
       "authorizations": 1,
       "reuses": 0,
       "marketplace_url": "https://marketplace.fedramp.gov/products/FR1809360202A"
+    },
+    {
+      "id": "FR2308159208",
+      "slug": "snowflake-inc-the-data-cloud-on-aws-govcloud-high",
+      "csp": "Snowflake Inc.",
+      "cso": "The Data Cloud on AWS GovCloud (High)",
+      "status": "FedRAMP Authorized",
+      "impact_level": "High",
+      "service_model": [
+        "SaaS"
+      ],
+      "deployment_model": "Government Community Cloud",
+      "auth_date": "2023-12-08",
+      "ready_date": "No FRR Dat",
+      "authorizations": 1,
+      "reuses": 5,
+      "marketplace_url": "https://marketplace.fedramp.gov/products/FR2308159208"
     },
     {
       "id": "FR2208555094",
@@ -2661,23 +2662,6 @@
       "marketplace_url": "https://marketplace.fedramp.gov/products/F1210161615"
     },
     {
-      "id": "F1603257882",
-      "slug": "oracle-fusion-cloud",
-      "csp": "Oracle",
-      "cso": "Fusion Cloud",
-      "status": "FedRAMP Authorized",
-      "impact_level": "Moderate",
-      "service_model": [
-        "SaaS"
-      ],
-      "deployment_model": "Government Community Cloud",
-      "auth_date": "2020-01-13",
-      "ready_date": "No FRR Dat",
-      "authorizations": 10,
-      "reuses": 9,
-      "marketplace_url": "https://marketplace.fedramp.gov/products/F1603257882"
-    },
-    {
       "id": "F1209041518",
       "slug": "oracle-federal-managed-cloud-services",
       "csp": "Oracle",
@@ -2693,6 +2677,23 @@
       "authorizations": 10,
       "reuses": 9,
       "marketplace_url": "https://marketplace.fedramp.gov/products/F1209041518"
+    },
+    {
+      "id": "F1603257882",
+      "slug": "oracle-fusion-cloud",
+      "csp": "Oracle",
+      "cso": "Fusion Cloud",
+      "status": "FedRAMP Authorized",
+      "impact_level": "Moderate",
+      "service_model": [
+        "SaaS"
+      ],
+      "deployment_model": "Government Community Cloud",
+      "auth_date": "2020-01-13",
+      "ready_date": "No FRR Dat",
+      "authorizations": 10,
+      "reuses": 9,
+      "marketplace_url": "https://marketplace.fedramp.gov/products/F1603257882"
     },
     {
       "id": "FR1907847653",
@@ -7595,23 +7596,6 @@
       "marketplace_url": "https://marketplace.fedramp.gov/products/FR2215045786"
     },
     {
-      "id": "FR2226231529",
-      "slug": "trend-micro-inc-trend-vision-one-for-government",
-      "csp": "Trend Micro Inc.",
-      "cso": "Trend Vision One for Government",
-      "status": "FedRAMP Authorized",
-      "impact_level": "Moderate",
-      "service_model": [
-        "SaaS"
-      ],
-      "deployment_model": "Government Community Cloud",
-      "auth_date": "2024-11-22",
-      "ready_date": "No FRR Dat",
-      "authorizations": 1,
-      "reuses": 0,
-      "marketplace_url": "https://marketplace.fedramp.gov/products/FR2226231529"
-    },
-    {
       "id": "FR2226228379",
       "slug": "trend-micro-inc-trend-cloud-one-for-government",
       "csp": "Trend Micro Inc.",
@@ -7627,6 +7611,23 @@
       "authorizations": 1,
       "reuses": 4,
       "marketplace_url": "https://marketplace.fedramp.gov/products/FR2226228379"
+    },
+    {
+      "id": "FR2226231529",
+      "slug": "trend-micro-inc-trend-vision-one-for-government",
+      "csp": "Trend Micro Inc.",
+      "cso": "Trend Vision One for Government",
+      "status": "FedRAMP Authorized",
+      "impact_level": "Moderate",
+      "service_model": [
+        "SaaS"
+      ],
+      "deployment_model": "Government Community Cloud",
+      "auth_date": "2024-11-22",
+      "ready_date": "No FRR Dat",
+      "authorizations": 1,
+      "reuses": 0,
+      "marketplace_url": "https://marketplace.fedramp.gov/products/FR2226231529"
     },
     {
       "id": "FR2220654178",
@@ -9078,23 +9079,6 @@
       "marketplace_url": "https://marketplace.fedramp.gov/products/FR2533435144"
     },
     {
-      "id": "FR2525556241XM",
-      "slug": "vanta-vanta-government-cloud",
-      "csp": "Vanta",
-      "cso": "Vanta Government Cloud",
-      "status": "FedRAMP Authorized",
-      "impact_level": "20x Moderate",
-      "service_model": [
-        "SaaS"
-      ],
-      "deployment_model": "Government Community Cloud",
-      "auth_date": "2026-04-24",
-      "ready_date": "No FRR Dat",
-      "authorizations": 1,
-      "reuses": 0,
-      "marketplace_url": "https://marketplace.fedramp.gov/products/FR2525556241XM"
-    },
-    {
       "id": "FR2525556241",
       "slug": "vanta-vanta-trust-management-platform",
       "csp": "Vanta",
@@ -9110,6 +9094,23 @@
       "authorizations": 1,
       "reuses": 0,
       "marketplace_url": "https://marketplace.fedramp.gov/products/FR2525556241"
+    },
+    {
+      "id": "FR2525556241XM",
+      "slug": "vanta-vanta-government-cloud",
+      "csp": "Vanta",
+      "cso": "Vanta Government Cloud",
+      "status": "FedRAMP Authorized",
+      "impact_level": "20x Moderate",
+      "service_model": [
+        "SaaS"
+      ],
+      "deployment_model": "Government Community Cloud",
+      "auth_date": "2026-04-24",
+      "ready_date": "No FRR Dat",
+      "authorizations": 1,
+      "reuses": 0,
+      "marketplace_url": "https://marketplace.fedramp.gov/products/FR2525556241XM"
     },
     {
       "id": "FR2433985791XL",

@@ -24,8 +24,8 @@ export const SPECVERIFY_ORACLES: OracleProperty[] = [
     category: "Enterprise Cloud & Cryptography",
     status: "New",
     summary:
-      "Primary-source FedRAMP Marketplace (652 products), GovRAMP, NIST CMVP FIPS 140-3 validation post-Sept-21-2026 FIPS 140-2 sunset, and HIPAA BAA plan-tier gates.",
-    coverage: "652 FedRAMP products + 25+ major enterprise SaaS/AI vendors",
+      "Primary-source FedRAMP Marketplace (652 products + nightly cryptographic diff ledger), GovRAMP, NIST CMVP FIPS 140-3 validation post-Sept-21-2026 FIPS 140-2 sunset, and HIPAA BAA plan-tier gates.",
+    coverage: "652 FedRAMP products + 27 SaaS/AI vendors + nightly diff ledger",
     machineEndpoints: {
       llms: "https://fips.specverify.dev/llms.txt",
       openapi: "https://fips.specverify.dev/openapi.json",
@@ -39,8 +39,8 @@ export const SPECVERIFY_ORACLES: OracleProperty[] = [
     category: "Construction, Energy & Permitting",
     status: "New",
     summary:
-      "Adopted IBC, IRC, IECC, ASHRAE 90.1, and NEC editions, local amendments, Authorities Having Jurisdiction (AHJs), and NREL SolarAPP+ eligibility across major US cities and all 50 states + DC.",
-    coverage: "25+ major US cities/counties + 50-state & DC baselines",
+      "Adopted IBC, IRC, IECC, ASHRAE 90.1, and NEC editions, live nationwide street-address resolution (30,467 FEMA BCAT jurisdictions), local amendments, and NREL SolarAPP+ eligibility.",
+    coverage: "30,467 FEMA BCAT jurisdictions + 25 curated AHJs + 50-state & DC baselines",
     machineEndpoints: {
       llms: "https://codes.specverify.dev/llms.txt",
       openapi: "https://codes.specverify.dev/openapi.json",
@@ -88,10 +88,10 @@ export const SPECVERIFY_ORACLES: OracleProperty[] = [
   },
 ];
 
-const VERIFIED_AT = "2026-12-22";
+const VERIFIED_AT = "2026-12-23";
 
 export function getHubSitemapPaths(): string[] {
-  return ["/", "/mcp-docs", "/about", "/privacy", "/terms", "/contact"];
+  return ["/", "/verify", "/mcp-docs", "/about", "/privacy", "/terms", "/contact"];
 }
 
 function wantsMarkdown(request: Request, pathname: string): boolean {
@@ -314,6 +314,7 @@ function renderLayout(opts: {
   const mdPath = opts.canonicalPath === "/" ? "/index.md" : `${opts.canonicalPath}.md`;
   const navItems = [
     { href: "/", label: "Indexes" },
+    { href: "/verify", label: "Verify Receipt" },
     { href: "/mcp-docs", label: "MCP Docs" },
     { href: "/about", label: "About" },
     { href: "/privacy", label: "Privacy" },
@@ -414,10 +415,10 @@ function renderHomeHtml(origin: string): string {
     <h2>Published Reference Indexes</h2>
     <div class="grid">${cards}</div>
 
-    <h2>Machine &amp; Developer Access</h2>
+    <h2>Machine, Audit Receipts &amp; CI/CD Access</h2>
     <div class="panel">
-      <p>Both <code>fips.specverify.dev</code> and <code>codes.specverify.dev</code> support deterministic JSON solvers (<code>/api/v1/query</code>, <code>/api/v1/solve</code>, <code>POST /api/v1/compare</code>), Markdown content negotiation (<code>Accept: text/markdown</code> and <code>.md</code> URL mirrors), and a combined Model Context Protocol (MCP) server at <code>POST ${escapeHtml(origin)}/mcp</code>.</p>
-      <p style="margin-bottom:0;"><a href="/mcp-docs">Read the MCP &amp; API Integration Guide &rarr;</a></p>
+      <p>Both <code>fips.specverify.dev</code> and <code>codes.specverify.dev</code> support deterministic JSON solvers (<code>/api/v1/query</code>, <code>/api/v1/solve</code>, <code>/api/v1/address</code>, <code>/api/v1/diff</code>, <code>POST /api/v1/compare</code>), Markdown content negotiation (<code>Accept: text/markdown</code> and <code>.md</code> URL mirrors), stateless <strong>Ed25519 cryptographically signed compliance receipts</strong> (<a href="/verify">/verify</a> &middot; <a href="/.well-known/specverify-jwks.json">JWKS</a>), and a combined Model Context Protocol (MCP) server at <code>POST ${escapeHtml(origin)}/mcp</code>.</p>
+      <p style="margin-bottom:0;"><a href="/mcp-docs">Read the MCP &amp; API Integration Guide &rarr;</a> &middot; <a href="/verify">Verify an Audit Receipt &rarr;</a></p>
     </div>
   `;
 
