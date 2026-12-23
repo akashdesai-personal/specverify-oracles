@@ -1,6 +1,7 @@
 import saasDataRaw from "../data/saas-compliance.json";
 import fedrampDataRaw from "../data/fedramp-index.json";
 import {
+  CACHE_CONTROL_NEGOTIATED,
   CACHE_CONTROL_PUBLIC,
   escapeHtml,
   pickAllowedFields,
@@ -397,7 +398,7 @@ function withResponseHeaders(
 function htmlResponse(
   body: string,
   status = 200,
-  cacheControl = "public, max-age=300, s-maxage=3600",
+  cacheControl = CACHE_CONTROL_NEGOTIATED,
   extra?: Record<string, string>
 ): Response {
   return new Response(body, {
@@ -409,7 +410,7 @@ function htmlResponse(
 function markdownResponse(
   body: string,
   status = 200,
-  cacheControl = "public, max-age=300, s-maxage=3600"
+  cacheControl = CACHE_CONTROL_NEGOTIATED
 ): Response {
   return new Response(body, {
     status,
@@ -420,7 +421,7 @@ function markdownResponse(
 function jsonResponse(
   data: unknown,
   status = 200,
-  cacheControl = "public, max-age=300, s-maxage=3600",
+  cacheControl = CACHE_CONTROL_NEGOTIATED,
   extra?: Record<string, string>
 ): Response {
   return new Response(JSON.stringify(data, null, 2), {
@@ -1525,13 +1526,82 @@ ${suggestionsHtml}
   );
 }
 
-function handleApiCompare(slugs: string[], retryBase: string, cacheControl = CACHE_CONTROL_PUBLIC): Response {
+function enrichFipsError(
+  err: Record<string, unknown>,
+  endpoint: string,
+  origin: string,
+  defaultCode: string,
+  defaultHint: string
+): Record<string, unknown> {
+  const exampleUrl =
+    endpoint === "/api/v1/query"
+      ? `${origin}/api/v1/query?slug=aws&fields=slug,vendor,fips_140_3_status`
+      : `${origin}/api/v1/solve?fedramp=high&fips=validated&format=compact`;
+  const rawRetry = typeof err.retry_url === "string" ? err.retry_url : exampleUrl;
+  const fullRetry = rawRetry.startsWith("http") ? rawRetry : `${origin}${rawRetry}`;
+  return {
+    code: defaultCode,
+    ...err,
+    retry_url: fullRetry,
+    example_url: exampleUrl,
+    hint: typeof err.hint === "string" ? err.hint : defaultHint,
+  };
+}
+
+export function buildFipsLlmsFullTxt(origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, "");
+  const header = [
+    `# SpecVerify FIPS & Enterprise SaaS Compliance Index — Complete Corpus`,
+    ``,
+    `> Verified: ${VERIFIED_AT} | Curated SaaS/AI Vendors: ${VENDORS.length} | Official FedRAMP Marketplace Products: ${FEDRAMP.products.length} (snapshot ${FEDRAMP.meta.verified_at}) | License: CC-BY-4.0`,
+    `> Critical Deadline: NIST CMVP moved FIPS 140-2 modules to the Historical List on ${FIPS_META.fips_140_2_historical_date}.`,
+    `> Informational reference only; not legal, regulatory, or cryptographic certification advice. Always verify current certificates directly on NIST CMVP and FedRAMP Marketplace.`,
+    ``,
+    `## Machine Endpoints`,
+    `- **Query API:** ${cleanOrigin}/api/v1/query`,
+    `- **Requirement Solver (with Ed25519 attestation):** ${cleanOrigin}/api/v1/solve`,
+    `- **Multi-Vendor Delta Compare:** POST ${cleanOrigin}/api/v1/compare`,
+    `- **Nightly FedRAMP Diff Ledger API:** ${cleanOrigin}/api/v1/diff`,
+    `- **Streamable HTTP MCP:** POST ${cleanOrigin}/mcp`,
+    `- **MCP Manifest:** ${cleanOrigin}/.well-known/mcp.json`,
+    `- **A2A Agent Card:** ${cleanOrigin}/.well-known/agent-card.json`,
+    `- **Public Ed25519 JWKS:** ${cleanOrigin}/.well-known/specverify-jwks.json`,
+    `- **OpenAPI 3.1:** ${cleanOrigin}/openapi.json`,
+    ``,
+    `## FedRAMP Marketplace Summary (${FEDRAMP.products.length} Official Products)`,
+    `- **FedRAMP Authorized:** ${FIPS_META.fedramp_authorized}`,
+    `- **FedRAMP Ready:** ${FIPS_META.fedramp_ready}`,
+    `- **In Process (FedRAMP / Agency):** ${FIPS_META.fedramp_in_process}`,
+    `- **Browse Full 652-Product Directory:** ${cleanOrigin}/fedramp`,
+    ``,
+    `---`,
+    ``,
+  ].join("\n");
+
+  const vendorCorpus = VENDORS.map((v) => vendorToMarkdown(v)).join("\n\n---\n\n");
+  return `${header}${vendorCorpus}\n`;
+}
+
+function handleApiCompare(
+  slugs: string[],
+  retryBase: string,
+  origin: string,
+  cacheControl = CACHE_CONTROL_PUBLIC
+): Response {
+  const sampleSlugs = VENDORS.slice(0, 10).map((v) => v.slug);
+  const exampleUrl = `${origin}/api/v1/compare?vendors=aws,azure,gcp`;
+  const fullRetryBase = retryBase.startsWith("http") ? retryBase : `${origin}${retryBase}`;
   if (slugs.length > 20 || slugs.some((s) => s.length > 100)) {
     return jsonResponse(
       {
         error: "Compare input exceeds allowed bounds (max 20 raw items, 100 chars per slug).",
+        code: "INPUT_BOUNDS_EXCEEDED",
+        valid_params: ["vendors"],
+        valid_slugs_sample: sampleSlugs,
         did_you_mean: ["aws", "azure", "gcp"],
-        retry_url: `${retryBase}?vendors=aws,azure,gcp`,
+        retry_url: `${fullRetryBase}?vendors=aws,azure,gcp`,
+        example_url: exampleUrl,
+        hint: 'Provide between 2 and 5 unique vendor slugs via POST {"vendors":["aws","azure"]} or GET ?vendors=aws,azure.',
       },
       400,
       "no-store"
@@ -1544,9 +1614,14 @@ function handleApiCompare(slugs: string[], retryBase: string, cacheControl = CAC
     return jsonResponse(
       {
         error: "Compare requires between 2 and 5 unique vendor slugs.",
+        code: "INVALID_VENDOR_COUNT",
         received: clean,
+        valid_params: ["vendors"],
+        valid_slugs_sample: sampleSlugs,
         did_you_mean: ["aws", "azure", "gcp"],
-        retry_url: `${retryBase}?vendors=aws,azure,gcp`,
+        retry_url: `${fullRetryBase}?vendors=aws,azure,gcp`,
+        example_url: exampleUrl,
+        hint: 'Pass 2 to 5 unique vendor slugs from valid_slugs_sample, e.g. ?vendors=aws,azure,gcp.',
       },
       400,
       "no-store"
@@ -1559,9 +1634,15 @@ function handleApiCompare(slugs: string[], retryBase: string, cacheControl = CAC
     return jsonResponse(
       {
         error: `Unknown vendor slug(s): ${missing.join(", ")}`,
+        code: "UNKNOWN_VENDOR_SLUG",
+        invalid_values: missing,
+        valid_params: ["vendors"],
+        valid_slugs_sample: sampleSlugs,
         did_you_mean: Object.fromEntries(missing.map((m) => [m, suggestVendors(m)])),
         sample_retry_vendor: suggestVendors(first, 1)[0] ?? "aws",
-        retry_url: `${retryBase}?vendors=${encodeURIComponent(fixed.join(","))}`,
+        retry_url: `${fullRetryBase}?vendors=${encodeURIComponent(fixed.join(","))}`,
+        example_url: exampleUrl,
+        hint: "Use canonical vendor slugs from did_you_mean or valid_slugs_sample.",
       },
       400,
       "no-store"
@@ -1626,7 +1707,19 @@ export async function handleFipsRequest(
   // API: /api/v1/query
   if (pathname === "/api/v1/query") {
     if (request.method !== "GET" && request.method !== "HEAD") {
-      return jsonResponse({ error: "Method not allowed. Use GET." }, 405, "no-store");
+      return jsonResponse(
+        {
+          error: "Method not allowed. Use GET.",
+          code: "METHOD_NOT_ALLOWED",
+          allowed_methods: ["GET", "HEAD"],
+          valid_params: ["slug", "q", "category", "fedramp", "fips", "hipaa", "govramp", "govcloud_ok", "fields", "format"],
+          example_url: `${origin}/api/v1/query?slug=aws&fields=slug,vendor,fips_140_3_status`,
+          hint: "Send HTTP GET or HEAD to /api/v1/query with optional filter parameters.",
+        },
+        405,
+        "no-store",
+        { Allow: "GET, HEAD" }
+      );
     }
     const { filters, fields, compact, error } = validateSolverParams(url.searchParams, {
       endpoint: "/api/v1/query",
@@ -1634,7 +1727,17 @@ export async function handleFipsRequest(
       allowSlug: true,
     });
     if (error) {
-      return jsonResponse(error, 400, "no-store");
+      return jsonResponse(
+        enrichFipsError(
+          error,
+          "/api/v1/query",
+          origin,
+          "INVALID_QUERY_PARAM",
+          "Check valid_params and retry_url, or query /openapi.json for full parameter schemas."
+        ),
+        400,
+        "no-store"
+      );
     }
     const slug = url.searchParams.get("slug")?.trim().toLowerCase();
     if (slug) {
@@ -1642,8 +1745,13 @@ export async function handleFipsRequest(
         return jsonResponse(
           {
             error: "Vendor slug exceeds maximum length of 100 characters.",
+            code: "INVALID_VENDOR_SLUG",
+            valid_params: ["slug", "q", "category", "fedramp", "fips", "hipaa", "govramp", "govcloud_ok", "fields", "format"],
+            valid_slugs_sample: VENDORS.slice(0, 10).map((v) => v.slug),
             did_you_mean: ["aws", "azure", "gcp"],
-            retry_url: "/api/v1/query?slug=aws",
+            retry_url: `${origin}/api/v1/query?slug=aws`,
+            example_url: `${origin}/api/v1/query?slug=aws`,
+            hint: "Pass a short canonical vendor slug (<= 100 characters), e.g. ?slug=aws.",
           },
           400,
           "no-store"
@@ -1655,8 +1763,14 @@ export async function handleFipsRequest(
         return jsonResponse(
           {
             error: `Unknown vendor slug "${slug}"`,
+            code: "UNKNOWN_VENDOR_SLUG",
+            invalid_values: [slug],
+            valid_params: ["slug", "q", "category", "fedramp", "fips", "hipaa", "govramp", "govcloud_ok", "fields", "format"],
+            valid_slugs_sample: VENDORS.slice(0, 10).map((v) => v.slug),
             did_you_mean: sug,
-            retry_url: `/api/v1/query?slug=${encodeURIComponent(sug[0] ?? "aws")}`,
+            retry_url: `${origin}/api/v1/query?slug=${encodeURIComponent(sug[0] ?? "aws")}`,
+            example_url: `${origin}/api/v1/query?slug=aws`,
+            hint: "Use one of the canonical vendor slugs from did_you_mean or search via ?q=<keyword>.",
           },
           400,
           "no-store"
@@ -1666,32 +1780,64 @@ export async function handleFipsRequest(
       const projected = fields
         ? pickAllowedFields(record, fields, compact ? VENDOR_COMPACT_FIELDS : VENDOR_FULL_FIELDS)
         : record;
-      return jsonResponse({
-        verified_at: v.verified_at,
-        source_urls: v.source_urls,
-        vendor: projected,
-      });
+      return jsonResponse(
+        {
+          verified_at: v.verified_at,
+          source_urls: v.source_urls,
+          vendor: projected,
+        },
+        200,
+        CACHE_CONTROL_PUBLIC
+      );
     }
     const out = solveVendors(filters);
-    return jsonResponse({
-      count: out.matches.length,
-      verified_at: out.verified_at,
-      source_urls: out.source_urls,
-      query: out.query,
-      results: projectVendors(out.matches, compact, fields),
-    });
+    return jsonResponse(
+      {
+        count: out.matches.length,
+        verified_at: out.verified_at,
+        source_urls: out.source_urls,
+        query: out.query,
+        results: projectVendors(out.matches, compact, fields),
+      },
+      200,
+      CACHE_CONTROL_PUBLIC
+    );
   }
 
   // API: /api/v1/solve
   if (pathname === "/api/v1/solve") {
     if (request.method !== "GET" && request.method !== "HEAD") {
-      return jsonResponse({ error: "Method not allowed. Use GET." }, 405, "no-store");
+      return jsonResponse(
+        {
+          error: "Method not allowed. Use GET.",
+          code: "METHOD_NOT_ALLOWED",
+          allowed_methods: ["GET", "HEAD"],
+          valid_params: ["q", "category", "fedramp", "fips", "hipaa", "govramp", "govcloud_ok", "fields", "format"],
+          example_url: `${origin}/api/v1/solve?fedramp=high&fips=validated&format=compact`,
+          hint: "Send HTTP GET or HEAD to /api/v1/solve with compliance filter query parameters.",
+        },
+        405,
+        "no-store",
+        { Allow: "GET, HEAD" }
+      );
     }
     const { filters, fields, compact, error } = validateSolverParams(url.searchParams, {
       endpoint: "/api/v1/solve",
       allowHostParam: isLocal,
     });
-    if (error) return jsonResponse(error, 400, "no-store");
+    if (error) {
+      return jsonResponse(
+        enrichFipsError(
+          error,
+          "/api/v1/solve",
+          origin,
+          "INVALID_SOLVE_PARAM",
+          "Check valid_params and allowed_values, or follow retry_url / example_url."
+        ),
+        400,
+        "no-store"
+      );
+    }
     const out = solveVendors(filters);
     const datasetSha256 = await getCachedDatasetSha256("fips-bundle", {
       fedramp_sha256: getLatestFedrampSha256(),
@@ -1720,20 +1866,26 @@ export async function handleFipsRequest(
       primarySourceUrls: out.source_urls,
       env,
     });
-    return jsonResponse({
-      query: out.query,
-      match_count: out.matches.length,
-      disqualified_count: out.disqualified_with_reason.length,
-      matches: projectVendors(out.matches, compact, fields),
-      disqualified_with_reason: out.disqualified_with_reason,
-      verified_at: out.verified_at,
-      source_urls: out.source_urls,
-      attestation: compact ? att.compact : att.attestation,
-    });
+    return jsonResponse(
+      {
+        query: out.query,
+        match_count: out.matches.length,
+        disqualified_count: out.disqualified_with_reason.length,
+        matches: projectVendors(out.matches, compact, fields),
+        disqualified_with_reason: out.disqualified_with_reason,
+        verified_at: out.verified_at,
+        source_urls: out.source_urls,
+        attestation: compact ? att.compact : att.attestation,
+      },
+      200,
+      CACHE_CONTROL_PUBLIC
+    );
   }
 
   // API: POST or GET /api/v1/compare
   if (pathname === "/api/v1/compare") {
+    const sampleSlugs = VENDORS.slice(0, 10).map((v) => v.slug);
+    const compareExampleUrl = `${origin}/api/v1/compare?vendors=aws,azure,gcp`;
     if (request.method === "POST") {
       const parsed = await readBoundedJson(request, 16384);
       if (!parsed.ok) {
@@ -1743,8 +1895,13 @@ export async function handleFipsRequest(
               parsed.reason === "too_large"
                 ? "Request body exceeds 16 KB maximum size."
                 : 'Invalid JSON body. Expected {"vendors": ["aws", "azure"]}.',
+            code: parsed.reason === "too_large" ? "PAYLOAD_TOO_LARGE" : "INVALID_REQUEST_BODY",
+            valid_params: ["vendors"],
+            valid_slugs_sample: sampleSlugs,
             did_you_mean: ["aws", "azure", "gcp"],
-            retry_url: "/api/v1/compare?vendors=aws,azure,gcp",
+            retry_url: compareExampleUrl,
+            example_url: compareExampleUrl,
+            hint: 'Send Content-Type: application/json with {"vendors": ["aws", "azure"]} or use GET ?vendors=aws,azure.',
           },
           400,
           "no-store"
@@ -1755,8 +1912,13 @@ export async function handleFipsRequest(
         return jsonResponse(
           {
             error: 'Invalid JSON body. Expected object with "vendors" array of 2 to 5 slugs.',
+            code: "INVALID_REQUEST_BODY",
+            valid_params: ["vendors"],
+            valid_slugs_sample: sampleSlugs,
             did_you_mean: ["aws", "azure", "gcp"],
-            retry_url: "/api/v1/compare?vendors=aws,azure,gcp",
+            retry_url: compareExampleUrl,
+            example_url: compareExampleUrl,
+            hint: 'Include a top-level "vendors" array with 2 to 5 canonical slugs from valid_slugs_sample.',
           },
           400,
           "no-store"
@@ -1767,14 +1929,19 @@ export async function handleFipsRequest(
         return jsonResponse(
           {
             error: '"vendors" must be an array of 2 to 5 string slugs.',
+            code: "INVALID_REQUEST_BODY",
+            valid_params: ["vendors"],
+            valid_slugs_sample: sampleSlugs,
             did_you_mean: ["aws", "azure", "gcp"],
-            retry_url: "/api/v1/compare?vendors=aws,azure,gcp",
+            retry_url: compareExampleUrl,
+            example_url: compareExampleUrl,
+            hint: 'Pass 2 to 5 string vendor slugs, e.g. {"vendors": ["aws", "azure"]}.',
           },
           400,
           "no-store"
         );
       }
-      return handleApiCompare(rawVendors as string[], "/api/v1/compare", "no-store");
+      return handleApiCompare(rawVendors as string[], "/api/v1/compare", origin, "no-store");
     }
     if (request.method === "GET") {
       const validCompareParams = new Set(["vendors", "v", "format"]);
@@ -1785,10 +1952,14 @@ export async function handleFipsRequest(
         return jsonResponse(
           {
             error: `Unrecognized query parameter(s): ${unknown.join(", ")}`,
+            code: "UNKNOWN_QUERY_PARAM",
             unknown_params: unknown,
             valid_params: ["vendors", "v"],
+            valid_slugs_sample: sampleSlugs,
             did_you_mean: ["vendors"],
-            retry_url: "/api/v1/compare?vendors=aws,azure,gcp",
+            retry_url: compareExampleUrl,
+            example_url: compareExampleUrl,
+            hint: "Use ?vendors=aws,azure,gcp (2 to 5 comma-separated slugs).",
           },
           400,
           "no-store"
@@ -1798,14 +1969,26 @@ export async function handleFipsRequest(
         ...(url.searchParams.get("vendors") || "").split(","),
         ...url.searchParams.getAll("v"),
       ].filter((s) => s.trim().length > 0);
-      return handleApiCompare(list, "/api/v1/compare", CACHE_CONTROL_PUBLIC);
+      return handleApiCompare(list, "/api/v1/compare", origin, CACHE_CONTROL_PUBLIC);
     }
-    return jsonResponse({ error: "Method not allowed. Use POST or GET." }, 405, "no-store");
+    return jsonResponse(
+      {
+        error: "Method not allowed. Use POST or GET.",
+        code: "METHOD_NOT_ALLOWED",
+        allowed_methods: ["GET", "POST"],
+        valid_params: ["vendors"],
+        example_url: compareExampleUrl,
+        hint: 'Use POST /api/v1/compare with {"vendors":["aws","azure"]} or GET /api/v1/compare?vendors=aws,azure.',
+      },
+      405,
+      "no-store",
+      { Allow: "GET, POST" }
+    );
   }
 
   // Homepage /
   if (pathname === "/") {
-    if (effectiveFmt === "md") return markdownResponse(homeToMarkdown());
+    if (effectiveFmt === "md") return markdownResponse(homeToMarkdown(), 200, isTopMd ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED);
     if (effectiveFmt === "json") {
       return jsonResponse({
         meta: FIPS_META,
@@ -1852,7 +2035,7 @@ ${renderDossierCta()}`;
 
   // /vendors
   if (pathname === "/vendors") {
-    if (effectiveFmt === "md") return markdownResponse(homeToMarkdown());
+    if (effectiveFmt === "md") return markdownResponse(homeToMarkdown(), 200, isTopMd ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED);
     if (effectiveFmt === "json") return jsonResponse({ count: VENDORS.length, verified_at: VERIFIED_AT, vendors: VENDORS });
     const body = `<div class="crumb"><a href="/">Home</a> / Vendors</div>
 <h1>${VENDORS.length} Verified Enterprise SaaS, Cloud &amp; AI Vendors</h1>
@@ -1887,15 +2070,24 @@ ${renderDossierCta()}`;
         );
       }
       if (fmt === "json") {
+        const sug = suggestVendors(slug);
         return jsonResponse(
-          { error: `Unknown vendor "${slug}"`, did_you_mean: suggestVendors(slug) },
+          {
+            error: `Unknown vendor "${slug}"`,
+            code: "NOT_FOUND",
+            did_you_mean: sug,
+            valid_slugs_sample: VENDORS.slice(0, 10).map((x) => x.slug),
+            retry_url: `${origin}/vendor/${encodeURIComponent(sug[0] ?? "aws")}`,
+            example_url: `${origin}/vendor/aws`,
+            hint: "Request a valid vendor slug from did_you_mean or query /api/v1/query.",
+          },
           404,
           "no-store"
         );
       }
       return renderNotFound(origin, pathname, sug);
     }
-    if (isMdSuffix || fmt === "md") return markdownResponse(vendorToMarkdown(v));
+    if (isMdSuffix || fmt === "md") return markdownResponse(vendorToMarkdown(v), 200, isMdSuffix ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED);
     if (fmt === "json") return jsonResponse(v);
 
     const linkedProducts = v.fedramp_marketplace_ids
@@ -2115,11 +2307,22 @@ ${pagerHtml}`;
         return markdownResponse(`# 404 FedRAMP Product Not Found\n\nNo product matches \`${slug}\`.`, 404, "no-store");
       }
       if (fmt === "json") {
-        return jsonResponse({ error: `Unknown FedRAMP product "${slug}"` }, 404, "no-store");
+        return jsonResponse(
+          {
+            error: `Unknown FedRAMP product "${slug}"`,
+            code: "NOT_FOUND",
+            valid_endpoints: ["/api/v1/query", "/api/v1/solve", "/api/v1/compare", "/api/v1/diff"],
+            retry_url: `${origin}/api/v1/query?q=${encodeURIComponent(slug)}`,
+            example_url: `${origin}/api/v1/query?fedramp=high`,
+            hint: "Search across all 652 FedRAMP products via /api/v1/query?q=<keyword> or browse /fedramp.",
+          },
+          404,
+          "no-store"
+        );
       }
       return renderNotFound(origin, pathname, ["/fedramp"]);
     }
-    if (isMdSuffix || fmt === "md") return markdownResponse(fedrampProductToMarkdown(p));
+    if (isMdSuffix || fmt === "md") return markdownResponse(fedrampProductToMarkdown(p), 200, isMdSuffix ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED);
     if (fmt === "json") return jsonResponse(p);
     const curated = VENDOR_BY_FEDRAMP_ID.get(p.id);
     const body = `<div class="crumb"><a href="/">Home</a> / <a href="/fedramp">FedRAMP</a> / ${escapeHtml(p.id)}</div>
@@ -2292,15 +2495,15 @@ ${renderDossierCta(selected[0])}`;
     );
   }
 
-  // /dossier-request (Honest $0 Painted Door — zero fake checkout)
+  // /dossier-request (Honest $0 Demand Validation — POST only for submissions, zero GET PII, zero unstored waitlist promises)
   if (pathname === "/dossier-request") {
     let vendorParam = (url.searchParams.get("vendor") || "").trim().toLowerCase().slice(0, 100);
-    const submitted = url.searchParams.get("submitted") === "1";
-    let email = (url.searchParams.get("email") || "").trim().slice(0, 200);
-    let org = (url.searchParams.get("org") || "").trim().slice(0, 200);
-    let notes = (url.searchParams.get("notes") || "").trim().slice(0, 1000);
+    let org = "";
+    let notes = "";
+    let honeypot = "";
+    const isPost = request.method === "POST";
 
-    if (request.method === "POST") {
+    if (isPost) {
       const rawBody = await readBoundedText(request, 16384);
       if (!rawBody.ok) {
         return jsonResponse({ error: "Request body exceeds 16 KB limit." }, 400, "no-store");
@@ -2311,9 +2514,9 @@ ${renderDossierCta(selected[0])}`;
           const parsed = JSON.parse(rawBody.text) as Record<string, unknown>;
           if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
             if (typeof parsed.vendor === "string") vendorParam = parsed.vendor.trim().toLowerCase().slice(0, 100);
-            if (typeof parsed.email === "string") email = parsed.email.trim().slice(0, 200);
             if (typeof parsed.org === "string") org = parsed.org.trim().slice(0, 200);
             if (typeof parsed.notes === "string") notes = parsed.notes.trim().slice(0, 1000);
+            if (typeof parsed.website === "string") honeypot = parsed.website.trim().slice(0, 200);
           }
         } catch {
           return jsonResponse({ error: "Malformed JSON body." }, 400, "no-store");
@@ -2321,43 +2524,35 @@ ${renderDossierCta(selected[0])}`;
       } else if (ct.includes("application/x-www-form-urlencoded")) {
         const form = new URLSearchParams(rawBody.text);
         if (form.get("vendor")) vendorParam = (form.get("vendor") || "").trim().toLowerCase().slice(0, 100);
-        if (form.get("email")) email = (form.get("email") || "").trim().slice(0, 200);
         if (form.get("org")) org = (form.get("org") || "").trim().slice(0, 200);
         if (form.get("notes")) notes = (form.get("notes") || "").trim().slice(0, 1000);
+        if (form.get("website")) honeypot = (form.get("website") || "").trim().slice(0, 200);
       }
     }
     const matchedVendor = VENDOR_BY_SLUG.get(vendorParam);
+    const safeVendorSlug = matchedVendor?.slug || "general";
 
-    // Emit structured JSON log for Cloudflare Workers Observability
-    console.log(
-      JSON.stringify({
-        event: "dossier_painted_door_click",
-        site: "fips.specverify.dev",
-        method: request.method,
-        submitted: submitted || request.method === "POST",
-        vendor: matchedVendor?.slug || vendorParam || "general",
-        has_email: Boolean(email),
-        has_org: Boolean(org),
-        ts: new Date().toISOString(),
-      })
-    );
+    // Emit structured JSON log for Cloudflare Workers Observability (zero raw email/org/notes PII; skip bots hitting honeypot)
+    if (!honeypot) {
+      console.log(
+        JSON.stringify({
+          event: isPost ? "dossier_painted_door_submit" : "dossier_painted_door_view",
+          site: "fips.specverify.dev",
+          method: request.method,
+          submitted: isPost,
+          vendor: safeVendorSlug,
+          has_org: Boolean(org),
+          has_notes: Boolean(notes),
+          ts: new Date().toISOString(),
+        })
+      );
+    }
 
     let confirmHtml = "";
-    if (submitted || request.method === "POST") {
+    if (isPost) {
       confirmHtml = `<div class="atomic" style="border-left-color:#059669">
-  <p><strong>Early-Access Interest Logged — $0 Charged.</strong> We have recorded demand for the <em>$49 Timestamped Primary-Source Vendor Security &amp; FIPS 140-3 Due-Diligence PDF</em>${matchedVendor ? ` (${escapeHtml(matchedVendor.vendor)})` : ""}. No payment was collected and no card was requested. When the automated PDF generator exits early access, we will notify interested teams only.</p>
+  <p><strong>Early-Access Demand Logged — $0 Charged.</strong> We recorded anonymized demand for the <em>$49 Timestamped Primary-Source Vendor Security &amp; FIPS 140-3 Due-Diligence PDF</em>${matchedVendor ? ` (${escapeHtml(matchedVendor.vendor)})` : ""}. No payment was collected and no email address was stored. Want a direct notification when PDF dossiers launch or need a custom packet sooner? Email <a href="mailto:editorial@specverify.dev?subject=FIPS%20Dossier%20Early%20Access">editorial@specverify.dev</a>.</p>
 </div>`;
-      if (email || org || notes) {
-        console.log(
-          JSON.stringify({
-            event: "dossier_painted_door_submit",
-            site: "fips.specverify.dev",
-            vendor: matchedVendor?.slug || vendorParam || "general",
-            org_present: Boolean(org),
-            ts: new Date().toISOString(),
-          })
-        );
-      }
     }
 
     const vendorOpts = VENDORS.map(
@@ -2367,10 +2562,13 @@ ${renderDossierCta(selected[0])}`;
 
     const body = `<div class="crumb"><a href="/">Home</a> / Early Access Dossier Request</div>
 <h1>$49 Timestamped Primary-Source Vendor Security &amp; FIPS 140-3 Due-Diligence PDF <span class="badge b-info">Early Access · $0 Today</span></h1>
-<p><strong>Honest disclosure:</strong> This product is currently in <strong>early-access demand validation ($0 charged)</strong>. There is no checkout, no payment collection, and no fabricated invoice. Submitting this form records anonymized interest so we prioritize generating timestamped, primary-source-cited PDF packets first for the vendors procurement teams ask about most.</p>
+<p><strong>Honest disclosure:</strong> This product is currently in <strong>early-access demand validation ($0 charged)</strong>. There is no checkout, no payment collection, and no email database storing waitlist addresses. Submitting this form records anonymized vendor demand only. For direct launch updates or custom audit packets, email <a href="mailto:editorial@specverify.dev?subject=FIPS%20Dossier%20Early%20Access">editorial@specverify.dev</a>.</p>
 ${confirmHtml}
-<form class="card" method="GET" action="/dossier-request" style="max-width:620px">
-  <input type="hidden" name="submitted" value="1">
+<form class="card" method="POST" action="/dossier-request" style="max-width:620px">
+  <div style="position:absolute;left:-9999px;opacity:0" aria-hidden="true">
+    <label for="dr-website">Website</label>
+    <input id="dr-website" type="text" name="website" tabindex="-1" autocomplete="off">
+  </div>
   <div style="margin-bottom:12px">
     <label for="dr-vendor">Primary Vendor of Interest</label>
     <select id="dr-vendor" name="vendor"><option value="general">General / Multi-Vendor Stack</option>${vendorOpts}</select>
@@ -2380,16 +2578,12 @@ ${confirmHtml}
     <input id="dr-org" type="text" name="org" value="${escapeHtml(org)}" placeholder="e.g. Health system, FedRAMP 3PAO, Defense contractor">
   </div>
   <div style="margin-bottom:12px">
-    <label for="dr-email">Work Email for Early-Access Launch Note (optional)</label>
-    <input id="dr-email" type="email" name="email" value="${escapeHtml(email)}" placeholder="you@company.com">
-  </div>
-  <div style="margin-bottom:12px">
     <label for="dr-notes">Specific Audit Questions (optional)</label>
     <textarea id="dr-notes" name="notes" rows="3" placeholder="e.g. Active CMVP FIPS 140-3 cert check, GovRAMP reciprocity, HIPAA BAA add-on">${escapeHtml(notes)}</textarea>
   </div>
   <button type="submit">Register $0 Early-Access Interest</button>
 </form>
-<p class="meta">All core vendor compliance lookups, the 652-product FedRAMP Marketplace index, solver, and JSON/MCP APIs remain completely free and open.</p>`;
+<p class="meta">Need a direct reply? Email <a href="mailto:editorial@specverify.dev">editorial@specverify.dev</a>. All core vendor compliance lookups, the 652-product FedRAMP Marketplace index, solver, and JSON/MCP APIs remain completely free and open.</p>`;
     return htmlResponse(
       renderShell({
         title: "Early-Access Due-Diligence PDF Request ($0) — SpecVerify FIPS",
@@ -2481,13 +2675,13 @@ ${confirmHtml}
 
   if (pathname === "/contact") {
     if (effectiveFmt === "md") {
-      return markdownResponse(`# Contact — SpecVerify FIPS\n\nReport primary-source compliance corrections to corrections@specverify.dev with official source URLs.\n`);
+      return markdownResponse(`# Contact — SpecVerify FIPS\n\nReport primary-source compliance corrections to editorial@specverify.dev with official source URLs.\n`, 200, isTopMd ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED);
     }
     const body = `<div class="crumb"><a href="/">Home</a> / Contact</div>
 <h1>Contact &amp; Corrections</h1>
 <div class="card">
   <p>Spot a newly issued NIST CMVP FIPS 140-3 certificate, FedRAMP 20x authorization, or updated HIPAA BAA minimum tier? Include the primary-source URL (e.g., <code>csrc.nist.gov</code>, <code>marketplace.fedramp.gov</code>, or official vendor trust doc) when reporting a correction.</p>
-  <p>Email: <a href="mailto:corrections@specverify.dev">corrections@specverify.dev</a><br>Publisher: SpecVerify Media · <a href="https://specverify.dev">specverify.dev</a></p>
+  <p>Email: <a href="mailto:editorial@specverify.dev">editorial@specverify.dev</a><br>Publisher: SpecVerify Media · <a href="https://specverify.dev">specverify.dev</a></p>
 </div>`;
     return htmlResponse(
       renderShell({
@@ -2497,6 +2691,34 @@ ${confirmHtml}
         activeNav: "contact",
         body,
       })
+    );
+  }
+
+  if (pathname.startsWith("/api/") || effectiveFmt === "json") {
+    return jsonResponse(
+      {
+        error: `No compliance endpoint or resource exists at '${pathname}'.`,
+        code: "NOT_FOUND",
+        path: pathname,
+        valid_endpoints: [
+          "/api/v1/query",
+          "/api/v1/solve",
+          "/api/v1/compare",
+          "/api/v1/diff",
+          "/mcp",
+          "/.well-known/mcp.json",
+          "/.well-known/agent-card.json",
+          "/llms.txt",
+          "/llms-full.txt",
+          "/openapi.json",
+        ],
+        did_you_mean: ["/api/v1/query", "/api/v1/solve", "/api/v1/compare", "/api/v1/diff"],
+        retry_url: `${origin}/api/v1/solve?fedramp=high&fips=validated&format=compact`,
+        example_url: `${origin}/api/v1/query?slug=aws`,
+        hint: "Use one of valid_endpoints on fips.specverify.dev, or inspect /openapi.json.",
+      },
+      404,
+      "no-store"
     );
   }
 

@@ -105,7 +105,7 @@ function normalizeToolResult(raw: unknown): McpToolCallResult {
   };
 }
 
-function getToolsForHost(hostKind: HostKind): {
+export function getToolsForHost(hostKind: HostKind): {
   tools: McpToolDefinition[];
   fipsNames: Set<string>;
   codesNames: Set<string>;
@@ -129,7 +129,7 @@ function getToolsForHost(hostKind: HostKind): {
   };
 }
 
-function getServerInfo(hostKind: HostKind): { name: string; version: string } {
+export function getServerInfo(hostKind: HostKind): { name: string; version: string } {
   if (hostKind === "fips") {
     return { name: "specverify-fips-mcp", version: "1.0.0" };
   }
@@ -157,10 +157,15 @@ export async function handleMcpRequest(
       JSON.stringify(
         {
           error: "Method Not Allowed — send JSON-RPC 2.0 requests via POST /mcp",
+          code: "METHOD_NOT_ALLOWED",
+          allowed_methods: ["POST", "OPTIONS"],
           server: getServerInfo(hostKind),
           transport: "streamable-http",
           protocolVersion: DEFAULT_PROTOCOL_VERSION,
           endpoint: `${origin}/mcp`,
+          manifest_url: `${origin}/.well-known/mcp.json`,
+          example_url: `${origin}/.well-known/mcp.json`,
+          hint: 'Send HTTP POST with Content-Type: application/json and body {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}, or GET /.well-known/mcp.json for the discovery manifest.',
           docs: "https://specverify.dev/mcp-docs",
         },
         null,
@@ -171,10 +176,18 @@ export async function handleMcpRequest(
   }
 
   if (request.method !== "POST") {
+    const origin = resolveOrigin(hostKind, env);
     const headers = mcpHeaders();
     headers.set("Allow", "POST, OPTIONS");
     return new Response(
-      JSON.stringify({ error: "Method Not Allowed — use POST /mcp" }),
+      JSON.stringify({
+        error: "Method Not Allowed — use POST /mcp",
+        code: "METHOD_NOT_ALLOWED",
+        allowed_methods: ["POST", "OPTIONS"],
+        endpoint: `${origin}/mcp`,
+        example_url: `${origin}/.well-known/mcp.json`,
+        hint: 'Send HTTP POST with Content-Type: application/json and a JSON-RPC 2.0 payload (initialize, tools/list, tools/call).',
+      }),
       { status: 405, headers }
     );
   }

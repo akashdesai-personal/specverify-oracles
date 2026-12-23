@@ -1,4 +1,4 @@
-import { CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
+import { CACHE_CONTROL_NEGOTIATED, CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
 
 export interface TrapTableRow {
   entity: string;
@@ -174,9 +174,9 @@ export const FIPS_TRAPS: readonly TrapGuide[] = [
     sources: [
       { label: "NIST CMVP Module Search & Certificate #4924 (Snowflake)", url: "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4924" },
       { label: "AWS FIPS 140-3 Compliance Documentation", url: "https://aws.amazon.com/compliance/fips/" },
-      { label: "Google Cloud FIPS Compliance", url: "https://cloud.google.com/security/compliance/fips-140-2-validated" },
+      { label: "Google Cloud FIPS Compliance", url: "https://cloud.google.com/security/compliance/fips-140-validated" },
       { label: "Datadog FIPS Agent Configuration Docs", url: "https://docs.datadoghq.com/agent/configuration/fips-compliance/" },
-      { label: "GitLab FIPS Compliance (UBI 9)", url: "https://docs.gitlab.com/ee/development/fips_compliance.html" },
+      { label: "GitLab FIPS Compliance (UBI 9)", url: "https://docs.gitlab.com/development/fips_gitlab/" },
       { label: "Supabase Security Overview", url: "https://supabase.com/security" },
     ],
     relatedLinks: [
@@ -325,9 +325,9 @@ export const FIPS_TRAPS: readonly TrapGuide[] = [
       { label: "Vercel Security & HIPAA Documentation", url: "https://vercel.com/security" },
       { label: "Supabase HIPAA Compliance Guide", url: "https://supabase.com/docs/guides/security/hipaa-compliance" },
       { label: "Atlassian HIPAA Compliance Resources", url: "https://www.atlassian.com/trust/compliance/resources/hipaa" },
-      { label: "Notion HIPAA Compliance Help", url: "https://www.notion.com/help/hipaa-compliance" },
+      { label: "Notion HIPAA Compliance Help", url: "https://www.notion.com/help/hipaa" },
       { label: "Linear HIPAA Documentation", url: "https://linear.app/hipaa" },
-      { label: "HubSpot HIPAA Legal Terms", url: "https://legal.hubspot.com/hipaa" },
+      { label: "HubSpot HIPAA Legal Terms", url: "https://knowledge.hubspot.com/account-security/store-sensitive-data" },
       { label: "Snowflake Legal & Compliance", url: "https://www.snowflake.com/en/legal/compliance/" },
       { label: "Figma Security & Governance", url: "https://www.figma.com/security/" },
     ],
@@ -960,9 +960,9 @@ export const CODES_TRAPS: readonly TrapGuide[] = [
     sources: [
       { label: "California Building Standards Commission (CBSC)", url: "https://www.dgs.ca.gov/BSC" },
       { label: "California Energy Commission — Title 24 Standards", url: "https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards" },
-      { label: "NREL SolarAPP+", url: "https://gosolarapp.org/" },
+      { label: "NREL SolarAPP+", url: "https://www.gosolarapp.org/" },
       { label: "LADBS Permitting Portal", url: "https://www.ladbs.org/" },
-      { label: "SFDBI Permitting", url: "https://www.sf.gov/departments/department-building-inspection" },
+      { label: "SFDBI Permitting", url: "https://www.sf.gov/departments--department-building-inspection" },
     ],
     relatedLinks: [
       { label: "Compare LA vs SF vs San Diego vs Sacramento", href: "/compare?cities=los-angeles,san-francisco,san-diego,sacramento" },
@@ -1368,11 +1368,13 @@ function handleTrapRequestForHost(
       : defaultOrigin;
 
   if (pathname === "/traps" || pathname === "/traps.md") {
-    const fmt = pathname.endsWith(".md") ? "md" : preferredFormat(request, url);
+    const isMdMirror = pathname.endsWith(".md");
+    const routeCache = isMdMirror ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED;
+    const fmt = isMdMirror ? "md" : preferredFormat(request, url);
     if (fmt === "md") {
       return new Response(isHead ? null : renderTrapIndexMarkdown(host, traps, origin), {
         status: 200,
-        headers: buildHeaders("text/markdown; charset=utf-8", CACHE_CONTROL_PUBLIC),
+        headers: buildHeaders("text/markdown; charset=utf-8", routeCache),
       });
     }
     if (fmt === "json") {
@@ -1380,13 +1382,13 @@ function handleTrapRequestForHost(
         isHead ? null : JSON.stringify({ host, verified_at: "2026-12-23", traps }, null, 2),
         {
           status: 200,
-          headers: buildHeaders("application/json; charset=utf-8", CACHE_CONTROL_PUBLIC),
+          headers: buildHeaders("application/json; charset=utf-8", routeCache),
         }
       );
     }
     return new Response(isHead ? null : renderTrapIndexHtml(host, traps, origin), {
       status: 200,
-      headers: buildHeaders("text/html; charset=utf-8", CACHE_CONTROL_PUBLIC),
+      headers: buildHeaders("text/html; charset=utf-8", routeCache),
     });
   }
 
@@ -1443,21 +1445,22 @@ function handleTrapRequestForHost(
   }
 
   const fmt = isMdMirror ? "md" : preferredFormat(request, url);
+  const detailCache = isMdMirror ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED;
   if (fmt === "md") {
     return new Response(isHead ? null : renderTrapDetailMarkdown(trap, origin), {
       status: 200,
-      headers: buildHeaders("text/markdown; charset=utf-8", CACHE_CONTROL_PUBLIC),
+      headers: buildHeaders("text/markdown; charset=utf-8", detailCache),
     });
   }
   if (fmt === "json") {
     return new Response(isHead ? null : JSON.stringify(trap, null, 2), {
       status: 200,
-      headers: buildHeaders("application/json; charset=utf-8", CACHE_CONTROL_PUBLIC),
+      headers: buildHeaders("application/json; charset=utf-8", detailCache),
     });
   }
   return new Response(isHead ? null : renderTrapDetailHtml(trap, origin), {
     status: 200,
-    headers: buildHeaders("text/html; charset=utf-8", CACHE_CONTROL_PUBLIC),
+    headers: buildHeaders("text/html; charset=utf-8", detailCache),
   });
 }
 

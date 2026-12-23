@@ -13,6 +13,7 @@ const PROBE_PATTERNS = [
 ];
 
 export const CACHE_CONTROL_PUBLIC = "public, max-age=300, s-maxage=3600";
+export const CACHE_CONTROL_NEGOTIATED = "private, max-age=60";
 
 function safeDecodePath(pathname: string): string {
   try {

@@ -1,5 +1,6 @@
 import buildingCodesData from "../data/building-codes.json";
 import {
+  CACHE_CONTROL_NEGOTIATED,
   CACHE_CONTROL_PUBLIC,
   escapeHtml,
   pickAllowedFields,
@@ -1817,17 +1818,23 @@ function validateAndNormalizeQuery(
   if (unknown.length > 0) {
     const first = unknown[0] ?? "";
     const suggestions = suggestClosest(first, VALID_ADDRESS_PARAMS, 3);
+    const exampleUrl = `${origin}/api/v1/address?q=${encodeURIComponent(
+      EXAMPLE_ADDRESSES[0]!
+    )}&project=residential_solar`;
     return {
       ok: false,
       response: buildJsonResponse(
         {
           error: `Unrecognized query parameter(s): ${unknown.join(", ")}.`,
+          code: "UNKNOWN_QUERY_PARAM",
           unknown_params: unknown,
           valid_params: VALID_ADDRESS_PARAMS,
           did_you_mean: suggestions,
           retry_url: `${origin}/api/v1/address?q=${encodeURIComponent(
             q ?? EXAMPLE_ADDRESSES[0]!
           )}&project=residential_solar`,
+          example_url: exampleUrl,
+          hint: `Use only supported keys from valid_params (${VALID_ADDRESS_PARAMS.join(", ")}).`,
         },
         400,
         "no-store"
@@ -1836,15 +1843,23 @@ function validateAndNormalizeQuery(
   }
 
   if (format && !["full", "compact", "json", "md", "markdown"].includes(format)) {
+    const exampleUrl = `${origin}/api/v1/address?q=${encodeURIComponent(
+      EXAMPLE_ADDRESSES[0]!
+    )}&format=compact`;
     return {
       ok: false,
       response: buildJsonResponse(
         {
           error: `Invalid format "${format}". Allowed: full, compact, json, md.`,
+          code: "INVALID_FORMAT",
+          valid_params: VALID_ADDRESS_PARAMS,
+          allowed_values: ["full", "compact", "json", "md"],
           did_you_mean: suggestClosest(format, ["full", "compact", "json", "md"], 2),
           retry_url: `${origin}/api/v1/address?q=${encodeURIComponent(
             q ?? EXAMPLE_ADDRESSES[0]!
           )}&format=compact`,
+          example_url: exampleUrl,
+          hint: "Pass ?format=full, ?format=compact, ?format=json, or ?format=md.",
         },
         400,
         "no-store"
@@ -1860,16 +1875,23 @@ function validateAndNormalizeQuery(
       .filter(Boolean);
     const bad = requested.filter((f) => !ADDRESS_RESPONSE_FIELDS.has(f));
     if (bad.length > 0) {
+      const exampleUrl = `${origin}/api/v1/address?q=${encodeURIComponent(
+        EXAMPLE_ADDRESSES[0]!
+      )}&fields=jurisdiction,resolution_tier,codes,verified_at`;
       return {
         ok: false,
         response: buildJsonResponse(
           {
             error: `Invalid field(s) in "fields": ${bad.join(", ")}.`,
+            code: "INVALID_FIELD_NAME",
             invalid_fields: bad,
+            valid_params: VALID_ADDRESS_PARAMS,
             valid_fields: [...ADDRESS_RESPONSE_FIELDS],
             retry_url: `${origin}/api/v1/address?q=${encodeURIComponent(
               q ?? EXAMPLE_ADDRESSES[0]!
             )}&fields=jurisdiction,resolution_tier,codes,verified_at`,
+            example_url: exampleUrl,
+            hint: "Select only allowlisted field names from valid_fields.",
           },
           400,
           "no-store"
@@ -1907,7 +1929,14 @@ export async function handleCodesAddressRoute(
 
   if (request.method !== "GET" && request.method !== "HEAD") {
     return buildJsonResponse(
-      { error: `Method ${request.method} not allowed. Use GET or HEAD.` },
+      {
+        error: `Method ${request.method} not allowed. Use GET or HEAD.`,
+        code: "METHOD_NOT_ALLOWED",
+        allowed_methods: ["GET", "HEAD"],
+        valid_params: VALID_ADDRESS_PARAMS,
+        example_url: `${origin}/api/v1/address?q=${encodeURIComponent(EXAMPLE_ADDRESSES[0]!)}&project=residential_solar`,
+        hint: "Use HTTP GET or HEAD with ?q=<US street address>.",
+      },
       405,
       "no-store"
     );
@@ -1923,16 +1952,21 @@ export async function handleCodesAddressRoute(
     }
 
     if (!validated.q || validated.q.trim().length < 5) {
+      const exampleUrl = `${origin}/api/v1/address?q=${encodeURIComponent(
+        EXAMPLE_ADDRESSES[0]!
+      )}&project=residential_solar`;
       const errResp = buildJsonResponse(
         {
           ok: false,
+          code: "INVALID_ADDRESS",
           error_code: "invalid_address",
           error:
             "Query parameter 'q' is required and must be a US street address of at least 5 characters.",
+          valid_params: VALID_ADDRESS_PARAMS,
           example_addresses: EXAMPLE_ADDRESSES,
-          retry_url: `${origin}/api/v1/address?q=${encodeURIComponent(
-            EXAMPLE_ADDRESSES[0]!
-          )}&project=residential_solar`,
+          retry_url: exampleUrl,
+          example_url: exampleUrl,
+          hint: "Pass a full US street address including city and state, e.g. ?q=111+NW+1st+St,+Miami,+FL+33128.",
           verified_at: VERIFIED_AT,
         },
         400,
@@ -2023,11 +2057,11 @@ export async function handleCodesAddressRoute(
           `- Example: \`${origin}/api/v1/address?q=${encodeURIComponent(EXAMPLE_ADDRESSES[0]!)}&project=residential_solar&format=compact\``,
           ``,
         ].join("\n");
-        const r = buildMdResponse(md, 200, CACHE_CONTROL_PUBLIC);
+        const r = buildMdResponse(md, 200, isMdExt ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED);
         return request.method === "HEAD" ? new Response(null, { status: 200, headers: r.headers }) : r;
       }
       const html = renderAddressHtmlPage(origin, "", rawProject, null, "BYPASS");
-      const r = buildHtmlResponse(html, 200, CACHE_CONTROL_PUBLIC);
+      const r = buildHtmlResponse(html, 200, CACHE_CONTROL_NEGOTIATED);
       return request.method === "HEAD" ? new Response(null, { status: 200, headers: r.headers }) : r;
     }
 

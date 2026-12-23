@@ -7,8 +7,8 @@
       "https://www.fema.gov/emergency-managers/risk-management/building-science/bcat",
       "https://www.energycodes.gov/state-portal",
       "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps",
-      "https://gosolarapp.org/",
-      "https://codes.iccsafe.org/adoptions"
+      "https://www.gosolarapp.org/",
+      "https://www.iccsafe.org/about/overview/international-code-adoptions/"
     ]
   },
   "cities": [
@@ -38,7 +38,7 @@
         "https://www.nyc.gov/site/buildings/index.page",
         "https://www.energycodes.gov/state-portal",
         "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps",
-        "https://gosolarapp.org/"
+        "https://www.gosolarapp.org/"
       ],
       "verified_at": "2026-12-22"
     },
@@ -69,7 +69,7 @@
         "https://www.dgs.ca.gov/BSC",
         "https://www.energy.ca.gov/programs-and-topics/programs/building-energy-efficiency-standards",
         "https://www.energycodes.gov/state-portal",
-        "https://gosolarapp.org/"
+        "https://www.gosolarapp.org/"
       ],
       "verified_at": "2026-12-22"
     },
@@ -79,7 +79,7 @@
       "state": "CA",
       "county": "City and County of San Francisco",
       "ahj_name": "San Francisco Department of Building Inspection (SFDBI)",
-      "ahj_url": "https://www.sf.gov/departments/department-building-inspection",
+      "ahj_url": "https://www.sf.gov/departments--department-building-inspection",
       "ibc_edition": "2025 California Building Code (based on 2024 IBC, eff. Jan 1, 2026)",
       "irc_edition": "2025 California Residential Code (based on 2024 IRC, eff. Jan 1, 2026)",
       "iecc_edition": "2025 CA Title 24 Part 6 + SF Green Building Code (eff. Jan 1, 2026)",
@@ -96,9 +96,9 @@
         "SF Green Building Code (Better Roofs Ordinance) mandates solar or living-roof coverage on most new buildings <=10 stories."
       ],
       "source_urls": [
-        "https://www.sf.gov/departments/department-building-inspection",
+        "https://www.sf.gov/departments--department-building-inspection",
         "https://www.dgs.ca.gov/BSC",
-        "https://gosolarapp.org/",
+        "https://www.gosolarapp.org/",
         "https://www.energycodes.gov/state-portal"
       ],
       "verified_at": "2026-12-22"
@@ -129,7 +129,7 @@
         "https://www.sandiego.gov/development-services",
         "https://www.dgs.ca.gov/BSC",
         "https://www.energycodes.gov/state-portal",
-        "https://gosolarapp.org/"
+        "https://www.gosolarapp.org/"
       ],
       "verified_at": "2026-12-22"
     },
@@ -159,7 +159,7 @@
         "https://www.sanjoseca.gov/your-government/departments-offices/planning-building-code-enforcement",
         "https://www.dgs.ca.gov/BSC",
         "https://www.energycodes.gov/state-portal",
-        "https://gosolarapp.org/"
+        "https://www.gosolarapp.org/"
       ],
       "verified_at": "2026-12-22"
     },
@@ -188,7 +188,7 @@
       "source_urls": [
         "https://www.cityofsacramento.gov/community-development/building",
         "https://www.dgs.ca.gov/BSC",
-        "https://gosolarapp.org/",
+        "https://www.gosolarapp.org/",
         "https://www.energycodes.gov/state-portal"
       ],
       "verified_at": "2026-12-22"
@@ -247,7 +247,7 @@
       "source_urls": [
         "https://www.houstonpermittingcenter.org/",
         "https://www.tdlr.texas.gov/electricians/",
-        "https://gosolarapp.org/",
+        "https://www.gosolarapp.org/",
         "https://www.energycodes.gov/state-portal"
       ],
       "verified_at": "2026-12-22"
@@ -258,7 +258,7 @@
       "state": "TX",
       "county": "Travis County (partial Williamson / Hays)",
       "ahj_name": "City of Austin Development Services Department (DSD)",
-      "ahj_url": "https://www.austintexas.gov/department/development-services",
+      "ahj_url": "https://www.austintexas.gov/development-services",
       "ibc_edition": "2024 IBC (with Austin Amendments, eff. Jul 10, 2025)",
       "irc_edition": "2024 IRC (with Austin Amendments, eff. Jul 10, 2025)",
       "iecc_edition": "2024 IECC (with Austin Energy Amendments, eff. Jul 10, 2025)",
@@ -275,7 +275,7 @@
         "HOME Initiative reforms relaxed lot-size barriers for ADUs/missing-middle housing; TDLR TAS review applies to commercial projects >$50,000."
       ],
       "source_urls": [
-        "https://www.austintexas.gov/department/development-services",
+        "https://www.austintexas.gov/development-services",
         "https://www.tdlr.texas.gov/electricians/",
         "https://www.energycodes.gov/state-portal",
         "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps"
@@ -348,7 +348,7 @@
       "state": "AZ",
       "county": "Maricopa County",
       "ahj_name": "City of Phoenix Planning and Development Department (PDD)",
-      "ahj_url": "https://www.phoenix.gov/pdd",
+      "ahj_url": "https://www.phoenix.gov/administration/departments/pdd.html",
       "ibc_edition": "2024 IBC (2024 Phoenix Building Construction Code, eff. Aug 1, 2025)",
       "irc_edition": "2024 IRC (2024 Phoenix Building Construction Code, eff. Aug 1, 2025)",
       "iecc_edition": "2024 IECC (2024 Phoenix Building Construction Code, eff. Aug 1, 2025)",
@@ -365,8 +365,8 @@
         "Dual utility split between APS and SRP creates divergent solar export rates; desert rooftop temps (>115°F) trigger aggressive NEC 310.15 conduit derating."
       ],
       "source_urls": [
-        "https://www.phoenix.gov/pdd",
-        "https://gosolarapp.org/",
+        "https://www.phoenix.gov/administration/departments/pdd.html",
+        "https://www.gosolarapp.org/",
         "https://www.energycodes.gov/state-portal",
         "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps"
       ],
@@ -396,7 +396,7 @@
       ],
       "source_urls": [
         "https://www.phila.gov/departments/department-of-licenses-and-inspections/",
-        "https://www.pa.gov/agencies/dli/programs-services/building-safety/uniform-construction-code-home.html",
+        "https://www.pa.gov/agencies/dli/programs-services/labor-management-relations/bureau-of-occupational-and-industrial-safety/uniform-construction-code-home",
         "https://www.energycodes.gov/state-portal",
         "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps"
       ],
@@ -408,7 +408,7 @@
       "state": "WA",
       "county": "King County",
       "ahj_name": "Seattle Department of Construction and Inspections (SDCI)",
-      "ahj_url": "https://www.seattle.gov/sdci",
+      "ahj_url": "https://www.seattle.gov/construction-and-inspections",
       "ibc_edition": "2021 IBC (2021 WA State Building Code + Seattle Amendments)",
       "irc_edition": "2021 IRC (2021 WA State Residential Code + Seattle Amendments)",
       "iecc_edition": "2021 Washington State Energy Code + Seattle Energy Code Amendments",
@@ -425,7 +425,7 @@
         "Generous DADU/AADU rules (up to 2 ADUs per single-family lot) with design-review exemptions for qualifying footprints."
       ],
       "source_urls": [
-        "https://www.seattle.gov/sdci",
+        "https://www.seattle.gov/construction-and-inspections",
         "https://sbcc.wa.gov/",
         "https://www.energycodes.gov/state-portal",
         "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps"
@@ -456,7 +456,7 @@
       ],
       "source_urls": [
         "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Community-Planning-and-Development",
-        "https://gosolarapp.org/",
+        "https://www.gosolarapp.org/",
         "https://www.energycodes.gov/state-portal",
         "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps"
       ],
@@ -546,7 +546,7 @@
       ],
       "source_urls": [
         "https://www.atlantaga.gov/government/departments/city-planning/office-of-buildings",
-        "https://dca.georgia.gov/construction-codes",
+        "https://dca.georgia.gov/community-assistance/construction-codes/mandatory-and-permissive-state-codes",
         "https://www.energycodes.gov/state-portal",
         "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps"
       ],
@@ -588,7 +588,7 @@
       "state": "MN",
       "county": "Hennepin County",
       "ahj_name": "City of Minneapolis Construction Code Services",
-      "ahj_url": "https://www.minneapolismn.gov/business-services/licenses-permits-inspections/construction-permits-certificates/",
+      "ahj_url": "https://www.minneapolismn.gov/business-services/licenses-permits-inspections/construction-permits/",
       "ibc_edition": "2020 MN State Building Code (based on 2018 IBC)",
       "irc_edition": "2020 MN Residential Code (based on 2018 IRC)",
       "iecc_edition": "2024 MN Commercial Energy Code (ASHRAE 90.1-2019) / MN Residential Energy Code Ch. 1322 (2012 IECC + MN Amendments)",
@@ -605,7 +605,7 @@
         "Minneapolis 2040 zoning permits ADUs and triplexes citywide, subject to lot-coverage and state building/energy codes."
       ],
       "source_urls": [
-        "https://www.minneapolismn.gov/business-services/licenses-permits-inspections/construction-permits-certificates/",
+        "https://www.minneapolismn.gov/business-services/licenses-permits-inspections/construction-permits/",
         "https://www.dli.mn.gov/business/codes-and-laws",
         "https://www.energycodes.gov/state-portal",
         "https://www.nfpa.org/education-and-research/electrical/nec-enforcement-maps"
@@ -762,56 +762,56 @@
     }
   ],
   "state_baselines": {
-    "AL": { "name": "Alabama", "ibc": "2021 IBC", "irc": "Local / optional (no statewide mandate)", "iecc": "2015 IECC (res.) / ASHRAE 90.1-2013 (comm.)", "nec": "2020 NEC", "fema_tier": "Local/Mixed", "source_url": "https://www.energycodes.gov/state-portal/alabama" },
-    "AK": { "name": "Alaska", "ibc": "2021 IBC", "irc": "2018 IRC (AHFC financed)", "iecc": "2018 IECC (BEES)", "nec": "2020 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/alaska" },
-    "AZ": { "name": "Arizona", "ibc": "Home Rule (local)", "irc": "Home Rule (local)", "iecc": "Home Rule (local)", "nec": "Home Rule (local)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/arizona" },
-    "AR": { "name": "Arkansas", "ibc": "2021 IBC", "irc": "2021 IRC", "iecc": "2014 AR Energy Code (2009 IECC base)", "nec": "2026 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/arkansas" },
+    "AL": { "name": "Alabama", "ibc": "2021 IBC", "irc": "Local / optional (no statewide mandate)", "iecc": "2015 IECC (res.) / ASHRAE 90.1-2013 (comm.)", "nec": "2020 NEC", "fema_tier": "Local/Mixed", "source_url": "https://www.energycodes.gov/status/states/alabama" },
+    "AK": { "name": "Alaska", "ibc": "2021 IBC", "irc": "2018 IRC (AHFC financed)", "iecc": "2018 IECC (BEES)", "nec": "2020 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/alaska" },
+    "AZ": { "name": "Arizona", "ibc": "Home Rule (local)", "irc": "Home Rule (local)", "iecc": "Home Rule (local)", "nec": "Home Rule (local)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/arizona" },
+    "AR": { "name": "Arkansas", "ibc": "2021 IBC", "irc": "2021 IRC", "iecc": "2014 AR Energy Code (2009 IECC base)", "nec": "2026 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/arkansas" },
     "CA": { "name": "California", "ibc": "2025 CBC (2024 IBC)", "irc": "2025 CRC (2024 IRC)", "iecc": "2025 Title 24 Part 6", "nec": "2025 CEC (2023 NEC)", "fema_tier": "Higher", "source_url": "https://www.dgs.ca.gov/BSC" },
-    "CO": { "name": "Colorado", "ibc": "Home Rule (local)", "irc": "Home Rule (local)", "iecc": "2021 IECC min. (HB 22-1362 local trigger)", "nec": "2026 NEC", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/colorado" },
-    "CT": { "name": "Connecticut", "ibc": "2021 IBC (CT SBC)", "irc": "2021 IRC (CT SBC)", "iecc": "2021 IECC (CT SBC)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/connecticut" },
-    "DE": { "name": "Delaware", "ibc": "Local / County", "irc": "Local / County (no statewide)", "iecc": "2021 IECC (statewide)", "nec": "2023 NEC", "fema_tier": "Local/Mixed", "source_url": "https://www.energycodes.gov/state-portal/delaware" },
+    "CO": { "name": "Colorado", "ibc": "Home Rule (local)", "irc": "Home Rule (local)", "iecc": "2021 IECC min. (HB 22-1362 local trigger)", "nec": "2026 NEC", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/colorado" },
+    "CT": { "name": "Connecticut", "ibc": "2021 IBC (CT SBC)", "irc": "2021 IRC (CT SBC)", "iecc": "2021 IECC (CT SBC)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/connecticut" },
+    "DE": { "name": "Delaware", "ibc": "Local / County", "irc": "Local / County (no statewide)", "iecc": "2021 IECC (statewide)", "nec": "2023 NEC", "fema_tier": "Local/Mixed", "source_url": "https://www.energycodes.gov/status/states/delaware" },
     "DC": { "name": "District of Columbia", "ibc": "2015 IBC (overhaul proposed Dec 4, 2026)", "irc": "2015 IRC (overhaul proposed Dec 4, 2026)", "iecc": "2015 IECC → 2024 eq. / all-electric Jan 1, 2027", "nec": "2014 NEC (update proposed Dec 2026)", "fema_tier": "Transitioning", "source_url": "https://dob.dc.gov/" },
     "FL": { "name": "Florida", "ibc": "2021 IBC → 2024 IBC (Dec 31, 2026)", "irc": "2021 IRC → 2024 IRC (Dec 31, 2026)", "iecc": "2021 IECC → 2024 IECC (Dec 31, 2026)", "nec": "2020 NEC → 2023 NEC (Dec 31, 2026)", "fema_tier": "Higher", "source_url": "https://www.floridabuilding.org/" },
-    "GA": { "name": "Georgia", "ibc": "2024 IBC (GA amended)", "irc": "2024 IRC (GA amended)", "iecc": "2015 IECC (GA supplements)", "nec": "2023 NEC (GA amended)", "fema_tier": "Higher", "source_url": "https://dca.georgia.gov/construction-codes" },
-    "HI": { "name": "Hawaii", "ibc": "2018 IBC (state base)", "irc": "2018 IRC (county adopted)", "iecc": "2018 IECC (HI amended)", "nec": "2020 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/hawaii" },
-    "ID": { "name": "Idaho", "ibc": "2018 IBC", "irc": "2018 IRC", "iecc": "2018 IECC (ID amended)", "nec": "2023 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/idaho" },
-    "IL": { "name": "Illinois", "ibc": "Local / Home Rule (2024 min. law for new)", "irc": "Local / Home Rule", "iecc": "2024 IECC (Chicago Title 14N eff. Dec 1, 2026)", "nec": "Home Rule (local)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/illinois" },
-    "IN": { "name": "Indiana", "ibc": "2012 IBC (IN amended)", "irc": "2018 IRC (2020 IN RC)", "iecc": "2007 ASHRAE 90.1 / 2018 IRC Ch. 11", "nec": "2008 NEC (comm.) / 2017 NEC (res.)", "fema_tier": "Lower", "source_url": "https://www.energycodes.gov/state-portal/indiana" },
-    "IA": { "name": "Iowa", "ibc": "2015 IBC (state) / local", "irc": "2015 IRC (state) / local", "iecc": "2012 IECC", "nec": "2023 NEC", "fema_tier": "Lower", "source_url": "https://www.energycodes.gov/state-portal/iowa" },
-    "KS": { "name": "Kansas", "ibc": "Home Rule (local)", "irc": "Home Rule (local)", "iecc": "Home Rule (local)", "nec": "Home Rule (local)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/kansas" },
-    "KY": { "name": "Kentucky", "ibc": "2018 IBC (KY amended)", "irc": "2018 IRC (KY amended)", "iecc": "2012 IECC (res.) / 2018 IECC (comm.)", "nec": "2023 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/kentucky" },
+    "GA": { "name": "Georgia", "ibc": "2024 IBC (GA amended)", "irc": "2024 IRC (GA amended)", "iecc": "2015 IECC (GA supplements)", "nec": "2023 NEC (GA amended)", "fema_tier": "Higher", "source_url": "https://dca.georgia.gov/community-assistance/construction-codes/mandatory-and-permissive-state-codes" },
+    "HI": { "name": "Hawaii", "ibc": "2018 IBC (state base)", "irc": "2018 IRC (county adopted)", "iecc": "2018 IECC (HI amended)", "nec": "2020 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/hawaii" },
+    "ID": { "name": "Idaho", "ibc": "2018 IBC", "irc": "2018 IRC", "iecc": "2018 IECC (ID amended)", "nec": "2023 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/idaho" },
+    "IL": { "name": "Illinois", "ibc": "Local / Home Rule (2024 min. law for new)", "irc": "Local / Home Rule", "iecc": "2024 IECC (Chicago Title 14N eff. Dec 1, 2026)", "nec": "Home Rule (local)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/illinois" },
+    "IN": { "name": "Indiana", "ibc": "2012 IBC (IN amended)", "irc": "2018 IRC (2020 IN RC)", "iecc": "2007 ASHRAE 90.1 / 2018 IRC Ch. 11", "nec": "2008 NEC (comm.) / 2017 NEC (res.)", "fema_tier": "Lower", "source_url": "https://www.energycodes.gov/status/states/indiana" },
+    "IA": { "name": "Iowa", "ibc": "2015 IBC (state) / local", "irc": "2015 IRC (state) / local", "iecc": "2012 IECC", "nec": "2023 NEC", "fema_tier": "Lower", "source_url": "https://www.energycodes.gov/status/states/iowa" },
+    "KS": { "name": "Kansas", "ibc": "Home Rule (local)", "irc": "Home Rule (local)", "iecc": "Home Rule (local)", "nec": "Home Rule (local)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/kansas" },
+    "KY": { "name": "Kentucky", "ibc": "2018 IBC (KY amended)", "irc": "2018 IRC (KY amended)", "iecc": "2012 IECC (res.) / 2018 IECC (comm.)", "nec": "2023 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/kentucky" },
     "LA": { "name": "Louisiana", "ibc": "2021 IBC (LSUCCC)", "irc": "2021 IRC (LSUCCC)", "iecc": "2021 IECC (LSUCCC)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.fema.gov/emergency-managers/risk-management/building-science/bcat" },
-    "ME": { "name": "Maine", "ibc": "2021 IBC (MUBEC)", "irc": "2021 IRC (MUBEC)", "iecc": "2021 IECC (MUBEC)", "nec": "2026 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/maine" },
+    "ME": { "name": "Maine", "ibc": "2021 IBC (MUBEC)", "irc": "2021 IRC (MUBEC)", "iecc": "2021 IECC (MUBEC)", "nec": "2026 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/maine" },
     "MD": { "name": "Maryland", "ibc": "2021 IBC (MBPS)", "irc": "2021 IRC (MBPS)", "iecc": "2021 IECC (MBPS)", "nec": "2023 NEC", "fema_tier": "Higher", "source_url": "https://www.fema.gov/emergency-managers/risk-management/building-science/bcat" },
     "MA": { "name": "Massachusetts", "ibc": "2021 IBC (10th Ed. 780 CMR)", "irc": "2021 IRC (10th Ed. 780 CMR)", "iecc": "2021 IECC / Stretch (225 CMR)", "nec": "2026 NEC (527 CMR 12.00)", "fema_tier": "Higher", "source_url": "https://www.mass.gov/orgs/board-of-building-regulations-and-standards" },
-    "MI": { "name": "Michigan", "ibc": "2021 IBC (MBC)", "irc": "2021 IRC (MRC)", "iecc": "2021 IECC (amended)", "nec": "2023 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/michigan" },
+    "MI": { "name": "Michigan", "ibc": "2021 IBC (MBC)", "irc": "2021 IRC (MRC)", "iecc": "2021 IECC (amended)", "nec": "2023 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/michigan" },
     "MN": { "name": "Minnesota", "ibc": "2018 IBC (2020 MN SBC)", "irc": "2018 IRC (2020 MN SBC)", "iecc": "ASHRAE 90.1-2019 (comm.) / Ch. 1322 (res.)", "nec": "2026 NEC (MN Rules Ch. 1315, eff. Aug 17, 2026)", "fema_tier": "Moderate", "source_url": "https://www.dli.mn.gov/business/codes-and-laws" },
-    "MS": { "name": "Mississippi", "ibc": "Local / opt-out (2018 IBC ref.)", "irc": "No mandatory statewide IRC", "iecc": "Local / ASHRAE 90.1-2010 (state)", "nec": "Local (state public bldgs only)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/mississippi" },
-    "MO": { "name": "Missouri", "ibc": "Home Rule (local)", "irc": "Home Rule (local)", "iecc": "Home Rule (local)", "nec": "Home Rule (local)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/missouri" },
-    "MT": { "name": "Montana", "ibc": "2021 IBC (2024 cycle adopting)", "irc": "2021 IRC (state)", "iecc": "2021 IECC (MT amended)", "nec": "2023 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/montana" },
-    "NE": { "name": "Nebraska", "ibc": "2018 IBC (state base)", "irc": "2018 IRC (state base)", "iecc": "2018 IECC (NE amended)", "nec": "2023 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/nebraska" },
-    "NV": { "name": "Nevada", "ibc": "Local / Public Works base", "irc": "Local (no mandatory statewide)", "iecc": "2024 IECC (NV Energy Office min.)", "nec": "Local (Public Works 2017 NEC)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/nevada" },
-    "NH": { "name": "New Hampshire", "ibc": "2021 IBC", "irc": "2021 IRC", "iecc": "2018 IECC (NH amended)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/new-hampshire" },
-    "NJ": { "name": "New Jersey", "ibc": "2021 IBC (NJ UCC)", "irc": "2021 IRC (NJ UCC)", "iecc": "2021 IECC (NJ UCC)", "nec": "2020 NEC (NJ amended)", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/new-jersey" },
-    "NM": { "name": "New Mexico", "ibc": "2021 IBC (NMBC)", "irc": "2021 IRC (NMRC)", "iecc": "2021 IECC (NMECC)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/new-mexico" },
-    "NY": { "name": "New York", "ibc": "2020 NYS BC (2018 IBC) / NYC separate", "irc": "2020 NYS RC (2018 IRC) / NYC separate", "iecc": "2025 NYCECC / 2024 IECC base", "nec": "2023 NEC (NYC: 2020 NEC)", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/new-york" },
+    "MS": { "name": "Mississippi", "ibc": "Local / opt-out (2018 IBC ref.)", "irc": "No mandatory statewide IRC", "iecc": "Local / ASHRAE 90.1-2010 (state)", "nec": "Local (state public bldgs only)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/mississippi" },
+    "MO": { "name": "Missouri", "ibc": "Home Rule (local)", "irc": "Home Rule (local)", "iecc": "Home Rule (local)", "nec": "Home Rule (local)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/missouri" },
+    "MT": { "name": "Montana", "ibc": "2021 IBC (2024 cycle adopting)", "irc": "2021 IRC (state)", "iecc": "2021 IECC (MT amended)", "nec": "2023 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/montana" },
+    "NE": { "name": "Nebraska", "ibc": "2018 IBC (state base)", "irc": "2018 IRC (state base)", "iecc": "2018 IECC (NE amended)", "nec": "2023 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/nebraska" },
+    "NV": { "name": "Nevada", "ibc": "Local / Public Works base", "irc": "Local (no mandatory statewide)", "iecc": "2024 IECC (NV Energy Office min.)", "nec": "Local (Public Works 2017 NEC)", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/nevada" },
+    "NH": { "name": "New Hampshire", "ibc": "2021 IBC", "irc": "2021 IRC", "iecc": "2018 IECC (NH amended)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/new-hampshire" },
+    "NJ": { "name": "New Jersey", "ibc": "2021 IBC (NJ UCC)", "irc": "2021 IRC (NJ UCC)", "iecc": "2021 IECC (NJ UCC)", "nec": "2020 NEC (NJ amended)", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/new-jersey" },
+    "NM": { "name": "New Mexico", "ibc": "2021 IBC (NMBC)", "irc": "2021 IRC (NMRC)", "iecc": "2021 IECC (NMECC)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/new-mexico" },
+    "NY": { "name": "New York", "ibc": "2020 NYS BC (2018 IBC) / NYC separate", "irc": "2020 NYS RC (2018 IRC) / NYC separate", "iecc": "2025 NYCECC / 2024 IECC base", "nec": "2023 NEC (NYC: 2020 NEC)", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/new-york" },
     "NC": { "name": "North Carolina", "ibc": "2018 NC BC (2015 IBC; 2024 opt-in Sec. 102.5)", "irc": "2018 NC RC (2015 IRC)", "iecc": "2018 NC ECC (2015 IECC)", "nec": "2020 NEC (NC amended)", "fema_tier": "Moderate", "source_url": "https://www.ncosfm.gov/codes" },
-    "ND": { "name": "North Dakota", "ibc": "Local / opt-in (2021/2024 ref.)", "irc": "No mandatory statewide IRC", "iecc": "Local / no statewide mandate", "nec": "2026 NEC", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/north-dakota" },
-    "OH": { "name": "Ohio", "ibc": "2024 OBC (2021 IBC base)", "irc": "2019 RCO (2018 IRC base)", "iecc": "2021 IECC (comm.) / 2018 IECC eq. (res.)", "nec": "2023 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/ohio" },
-    "OK": { "name": "Oklahoma", "ibc": "2024 IBC (OUBCC)", "irc": "2018 IRC (OUBCC)", "iecc": "2006 IECC (res. ref.) / local", "nec": "2020 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/oklahoma" },
+    "ND": { "name": "North Dakota", "ibc": "Local / opt-in (2021/2024 ref.)", "irc": "No mandatory statewide IRC", "iecc": "Local / no statewide mandate", "nec": "2026 NEC", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/north-dakota" },
+    "OH": { "name": "Ohio", "ibc": "2024 OBC (2021 IBC base)", "irc": "2019 RCO (2018 IRC base)", "iecc": "2021 IECC (comm.) / 2018 IECC eq. (res.)", "nec": "2023 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/ohio" },
+    "OK": { "name": "Oklahoma", "ibc": "2024 IBC (OUBCC)", "irc": "2018 IRC (OUBCC)", "iecc": "2006 IECC (res. ref.) / local", "nec": "2020 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/oklahoma" },
     "OR": { "name": "Oregon", "ibc": "2025 OSSC (2024 IBC, mandatory Apr 1, 2026)", "irc": "2026 ORSC (2024 IRC, mandatory Apr 1, 2027)", "iecc": "2025 OEESC (ASHRAE 90.1-2022 comm.)", "nec": "2026 NEC (OESC, eff. Oct 1, 2026)", "fema_tier": "Higher", "source_url": "https://www.oregon.gov/bcd/codes-stand/Pages/index.aspx" },
-    "PA": { "name": "Pennsylvania", "ibc": "2021 IBC (PA UCC, eff. Jan 1, 2026)", "irc": "2021 IRC (PA UCC, eff. Jan 1, 2026)", "iecc": "2021 IECC (PA UCC, eff. Jan 1, 2026)", "nec": "2020 NEC (PA UCC)", "fema_tier": "Higher", "source_url": "https://www.pa.gov/agencies/dli/programs-services/building-safety/uniform-construction-code-home.html" },
-    "RI": { "name": "Rhode Island", "ibc": "2021 IBC (RISBC)", "irc": "2021 IRC (RISBC)", "iecc": "2021 IECC (RISBC)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/rhode-island" },
-    "SC": { "name": "South Carolina", "ibc": "2021 IBC (2024 adopting)", "irc": "2021 IRC", "iecc": "2009 IECC (SC amended)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/south-carolina" },
-    "SD": { "name": "South Dakota", "ibc": "Local / no mandatory statewide", "irc": "No mandatory statewide IRC", "iecc": "Local / no statewide mandate", "nec": "2023 NEC", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/south-dakota" },
-    "TN": { "name": "Tennessee", "ibc": "2012 IBC (state; cities like Nashville 2024)", "irc": "2018 IRC (county opt-out)", "iecc": "2018 IECC (res.) / 2021 IECC (comm.)", "nec": "2017 NEC (cities like Nashville 2023)", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/tennessee" },
+    "PA": { "name": "Pennsylvania", "ibc": "2021 IBC (PA UCC, eff. Jan 1, 2026)", "irc": "2021 IRC (PA UCC, eff. Jan 1, 2026)", "iecc": "2021 IECC (PA UCC, eff. Jan 1, 2026)", "nec": "2020 NEC (PA UCC)", "fema_tier": "Higher", "source_url": "https://www.pa.gov/agencies/dli/programs-services/labor-management-relations/bureau-of-occupational-and-industrial-safety/uniform-construction-code-home" },
+    "RI": { "name": "Rhode Island", "ibc": "2021 IBC (RISBC)", "irc": "2021 IRC (RISBC)", "iecc": "2021 IECC (RISBC)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/rhode-island" },
+    "SC": { "name": "South Carolina", "ibc": "2021 IBC (2024 adopting)", "irc": "2021 IRC", "iecc": "2009 IECC (SC amended)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/south-carolina" },
+    "SD": { "name": "South Dakota", "ibc": "Local / no mandatory statewide", "irc": "No mandatory statewide IRC", "iecc": "Local / no statewide mandate", "nec": "2023 NEC", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/south-dakota" },
+    "TN": { "name": "Tennessee", "ibc": "2012 IBC (state; cities like Nashville 2024)", "irc": "2018 IRC (county opt-out)", "iecc": "2018 IECC (res.) / 2021 IECC (comm.)", "nec": "2017 NEC (cities like Nashville 2023)", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/tennessee" },
     "TX": { "name": "Texas", "ibc": "Home Rule (2012 IBC statutory ref.)", "irc": "Home Rule (2012 IRC statutory ref.)", "iecc": "2015 IECC (statewide baseline)", "nec": "2026 NEC (TX TDLR statewide, eff. Sep 1, 2026)", "fema_tier": "Home Rule", "source_url": "https://www.tdlr.texas.gov/electricians/" },
     "UT": { "name": "Utah", "ibc": "2024 IBC (Title 15A)", "irc": "2021 IRC (sprinklers omitted)", "iecc": "2024 IECC (ASHRAE 90.1-2022 comm.)", "nec": "2023 NEC", "fema_tier": "Higher", "source_url": "https://le.utah.gov/" },
-    "VT": { "name": "Vermont", "ibc": "2015 IBC (VT F&BS)", "irc": "Local (RBES energy only)", "iecc": "2024 VT RBES / CBES (exceeds 2021 IECC)", "nec": "2023 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/vermont" },
-    "VA": { "name": "Virginia", "ibc": "2021 IBC (2021 USBC)", "irc": "2021 IRC (2021 USBC)", "iecc": "2021 IECC (VA amended)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/state-portal/virginia" },
+    "VT": { "name": "Vermont", "ibc": "2015 IBC (VT F&BS)", "irc": "Local (RBES energy only)", "iecc": "2024 VT RBES / CBES (exceeds 2021 IECC)", "nec": "2023 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/vermont" },
+    "VA": { "name": "Virginia", "ibc": "2021 IBC (2021 USBC)", "irc": "2021 IRC (2021 USBC)", "iecc": "2021 IECC (VA amended)", "nec": "2020 NEC", "fema_tier": "Higher", "source_url": "https://www.energycodes.gov/status/states/virginia" },
     "WA": { "name": "Washington", "ibc": "2021 IBC (2024 cycle delayed to May-Summer 2027)", "irc": "2021 IRC (2024 cycle delayed to May-Summer 2027)", "iecc": "2021 WSEC (2024 cycle delayed to May-Summer 2027)", "nec": "2023 NEC (WAC 296-46B)", "fema_tier": "Higher", "source_url": "https://sbcc.wa.gov/" },
-    "WV": { "name": "West Virginia", "ibc": "2018 IBC (WV SBC)", "irc": "2018 IRC (WV SBC)", "iecc": "2015 IECC (WV amended)", "nec": "2020 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/west-virginia" },
-    "WI": { "name": "Wisconsin", "ibc": "2015 IBC (SPS 361-366)", "irc": "UDC (custom WI res. code)", "iecc": "2015 IECC (comm.) / UDC (res.)", "nec": "2023 NEC (comm. / amended)", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/state-portal/wisconsin" },
-    "WY": { "name": "Wyoming", "ibc": "Local / opt-out", "irc": "No mandatory statewide IRC", "iecc": "Local / no statewide mandate", "nec": "2026 NEC", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/state-portal/wyoming" }
+    "WV": { "name": "West Virginia", "ibc": "2018 IBC (WV SBC)", "irc": "2018 IRC (WV SBC)", "iecc": "2015 IECC (WV amended)", "nec": "2020 NEC", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/west-virginia" },
+    "WI": { "name": "Wisconsin", "ibc": "2015 IBC (SPS 361-366)", "irc": "UDC (custom WI res. code)", "iecc": "2015 IECC (comm.) / UDC (res.)", "nec": "2023 NEC (comm. / amended)", "fema_tier": "Moderate", "source_url": "https://www.energycodes.gov/status/states/wisconsin" },
+    "WY": { "name": "Wyoming", "ibc": "Local / opt-out", "irc": "No mandatory statewide IRC", "iecc": "Local / no statewide mandate", "nec": "2026 NEC", "fema_tier": "Home Rule", "source_url": "https://www.energycodes.gov/status/states/wyoming" }
   }
 }

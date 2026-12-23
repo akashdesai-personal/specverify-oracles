@@ -1,4 +1,4 @@
-import { CACHE_CONTROL_PUBLIC, INLINE_FAVICON_SVG, isVulnerabilityProbe, securityHeaders } from "./security";
+import { CACHE_CONTROL_NEGOTIATED, CACHE_CONTROL_PUBLIC, INLINE_FAVICON_SVG, isVulnerabilityProbe, securityHeaders } from "./security";
 import { handleHubRequest } from "./hub";
 import { handleDiscoveryRequest, resolveOrigin, type Env, type HostKind } from "./discovery";
 import { handleMcpRequest } from "./mcp";
@@ -26,6 +26,25 @@ function resolveHostKind(url: URL): HostKind {
   return "hub";
 }
 
+function isSingleFormatPath(normPath: string): boolean {
+  if (normPath.endsWith(".md")) return true;
+  if (normPath.startsWith("/.well-known/")) return true;
+  if (normPath.startsWith("/api/v1/")) return true;
+  if (normPath === "/mcp") return true;
+  if (
+    normPath === "/robots.txt" ||
+    normPath === "/llms.txt" ||
+    normPath === "/llms-full.txt" ||
+    normPath === "/openapi.json" ||
+    normPath === "/sitemap.xml" ||
+    normPath === "/rss.xml"
+  ) {
+    return true;
+  }
+  if (/^\/[a-z0-9-]+\.txt$/i.test(normPath)) return true;
+  return false;
+}
+
 function decorateResponse(
   response: Response,
   hostKind: HostKind,
@@ -34,13 +53,15 @@ function decorateResponse(
 ): Response {
   const headers = new Headers(response.headers);
   const origin = resolveOrigin(hostKind, env);
+  const normPath = url.pathname.replace(/\/+$/, "") || "/";
+  const singleFormat = isSingleFormatPath(normPath);
 
   // Guarantee universal security headers on every response
   const defaults = securityHeaders(
     headers.get("Content-Type") || "text/plain; charset=utf-8",
     response.status >= 400
       ? "no-store"
-      : headers.get("Cache-Control") || CACHE_CONTROL_PUBLIC
+      : headers.get("Cache-Control") || (singleFormat ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED)
   );
 
   for (const [key, value] of defaults.entries()) {
@@ -50,17 +71,28 @@ function decorateResponse(
   }
 
   // Enforce no-store on all error responses and /dossier-request (anti-cache-poisoning invariant)
-  const normPath = url.pathname.replace(/\/+$/, "") || "/";
   if (response.status >= 400 || normPath === "/dossier-request") {
     headers.set("Cache-Control", "no-store");
   }
 
-  // Ensure Vary includes Accept
-  const existingVary = headers.get("Vary");
-  if (!existingVary) {
-    headers.set("Vary", "Accept");
-  } else if (!existingVary.toLowerCase().split(",").map((s) => s.trim()).includes("accept")) {
-    headers.set("Vary", `${existingVary}, Accept`);
+  if (singleFormat) {
+    // Single-format URLs do not vary by Accept; strip redundant Vary: Accept so CDN caching is clean
+    const existingVary = headers.get("Vary");
+    if (existingVary && existingVary.trim().toLowerCase() === "accept") {
+      headers.delete("Vary");
+    }
+  } else {
+    // Negotiated HTML/Markdown/JSON routes emit Vary: Accept and MUST NOT use CDN s-maxage (anti-cross-format cache poisoning)
+    const existingVary = headers.get("Vary");
+    if (!existingVary) {
+      headers.set("Vary", "Accept");
+    } else if (!existingVary.toLowerCase().split(",").map((s) => s.trim()).includes("accept")) {
+      headers.set("Vary", `${existingVary}, Accept`);
+    }
+    const cc = (headers.get("Cache-Control") || "").toLowerCase();
+    if (response.status < 400 && normPath !== "/dossier-request" && cc !== "no-store" && (cc.includes("s-maxage") || cc.includes("public"))) {
+      headers.set("Cache-Control", CACHE_CONTROL_NEGOTIATED);
+    }
   }
 
   // Add RFC 8288 Link headers for machine discovery if not already set

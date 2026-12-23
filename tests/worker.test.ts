@@ -644,8 +644,8 @@ describe("Adversarial Audit Regressions: Aliases, Strict Param Validation, XSS, 
     expect(postHtml).not.toContain("onerror=alert(1)>");
   });
 
-  it("enforces Cache-Control s-maxage=3600, Vary, Link headers, working /index.md mirrors, no-store on /dossier-request, and broad WAF 403", async () => {
-    const cacheablePages = [
+  it("enforces private max-age=60 on Vary: Accept routes, s-maxage=3600 on single-format .md mirrors, Link headers, no-store on /dossier-request, and broad WAF 403", async () => {
+    const negotiatedPages = [
       "https://specverify.dev/",
       "https://specverify.dev/about",
       "https://fips.specverify.dev/",
@@ -654,10 +654,11 @@ describe("Adversarial Audit Regressions: Aliases, Strict Param Validation, XSS, 
       "https://codes.specverify.dev/city/austin",
       "https://codes.specverify.dev/state/ca",
     ];
-    for (const u of cacheablePages) {
+    for (const u of negotiatedPages) {
       const res = await fetchWorker(u);
       expect(res.status).toBe(200);
-      expect(res.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      expect(res.headers.get("Cache-Control")).toBe("private, max-age=60");
+      expect(res.headers.get("Cache-Control")).not.toContain("s-maxage");
       expect(res.headers.get("Vary")).toContain("Accept");
       expect(res.headers.get("Link")).toContain('rel="alternate"; type="text/markdown"');
       expect(res.headers.get("Link")).toContain('rel="llms-txt"');
@@ -666,7 +667,7 @@ describe("Adversarial Audit Regressions: Aliases, Strict Param Validation, XSS, 
       assertCleanHumanNavAndZeroClientJs(await res.text());
     }
 
-    // Advertised /index.md mirrors must return 200 text/markdown on all 3 hosts
+    // Advertised /index.md mirrors are single-format and keep s-maxage=3600 without Vary: Accept
     for (const origin of [
       "https://specverify.dev",
       "https://fips.specverify.dev",
@@ -676,6 +677,7 @@ describe("Adversarial Audit Regressions: Aliases, Strict Param Validation, XSS, 
       expect(mdRes.status).toBe(200);
       expect(mdRes.headers.get("Content-Type")).toContain("text/markdown");
       expect(mdRes.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      expect(mdRes.headers.get("Vary") || "").not.toContain("Accept");
     }
 
     // /dossier-request must be no-store + noindex across both fips and codes
@@ -967,7 +969,8 @@ describe("Nuclear Upgrades #1 & #5: Canonical /traps/* Guides + FedRAMP Diff Led
     for (const slug of fipsTrapSlugs) {
       const res = await fetchWorker(`https://fips.specverify.dev/traps/${slug}`);
       expect(res.status).toBe(200);
-      expect(res.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      expect(res.headers.get("Cache-Control")).toBe("private, max-age=60");
+      expect(res.headers.get("Vary")).toContain("Accept");
       assertSecurityHeaders(res);
       const html = await res.text();
       expect(html).toContain('"@type":"FAQPage"');
@@ -977,12 +980,14 @@ describe("Nuclear Upgrades #1 & #5: Canonical /traps/* Guides + FedRAMP Diff Led
       const mdRes = await fetchWorker(`https://fips.specverify.dev/traps/${slug}.md`);
       expect(mdRes.status).toBe(200);
       expect(mdRes.headers.get("Content-Type")).toContain("text/markdown");
+      expect(mdRes.headers.get("Cache-Control")).toContain("s-maxage=3600");
     }
 
     for (const slug of codesTrapSlugs) {
       const res = await fetchWorker(`https://codes.specverify.dev/traps/${slug}`);
       expect(res.status).toBe(200);
-      expect(res.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      expect(res.headers.get("Cache-Control")).toBe("private, max-age=60");
+      expect(res.headers.get("Vary")).toContain("Accept");
       assertSecurityHeaders(res);
       const html = await res.text();
       expect(html).toContain('"@type":"FAQPage"');
@@ -994,6 +999,7 @@ describe("Nuclear Upgrades #1 & #5: Canonical /traps/* Guides + FedRAMP Diff Led
       });
       expect(mdRes.status).toBe(200);
       expect(mdRes.headers.get("Content-Type")).toContain("text/markdown");
+      expect(mdRes.headers.get("Cache-Control")).toBe("private, max-age=60");
     }
 
     const fipsSitemap = await (await fetchWorker("https://fips.specverify.dev/sitemap.xml")).text();
@@ -1258,5 +1264,290 @@ describe("Nuclear Upgrade #4: Shift-Left CLI Linter (cli/bin/specverify-check.mj
       fs.rmSync(tmpDir, { recursive: true, force: true });
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+});
+
+describe("Agent Discovery Parity (/.well-known/mcp.json, /.well-known/agent-card.json, /llms-full.txt, Self-Healing 4xx)", () => {
+  const hosts = [
+    { origin: "https://specverify.dev", expectedName: "specverify-hub-mcp", expectedCorpusToken: "WaterCert Index" },
+    { origin: "https://fips.specverify.dev", expectedName: "specverify-fips-mcp", expectedCorpusToken: "Amazon Web Services" },
+    { origin: "https://codes.specverify.dev", expectedName: "specverify-codes-mcp", expectedCorpusToken: "San Francisco" },
+  ] as const;
+
+  for (const { origin, expectedName, expectedCorpusToken } of hosts) {
+    it(`serves /.well-known/mcp.json, /.well-known/agent-card.json, and /llms-full.txt cleanly on ${origin}`, async () => {
+      // 1. /.well-known/mcp.json
+      const mcpRes = await fetchWorker(`${origin}/.well-known/mcp.json`);
+      expect(mcpRes.status).toBe(200);
+      expect(mcpRes.headers.get("Content-Type")).toContain("application/json");
+      expect(mcpRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(mcpRes.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      assertSecurityHeaders(mcpRes);
+
+      const mcpManifest = (await mcpRes.json()) as {
+        schema_version: string;
+        name: string;
+        transport: string;
+        endpoint: string;
+        authentication: { type: string; public_read_access: boolean };
+        endpoints: Record<string, string>;
+        tools: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>;
+        disclaimer: string;
+      };
+      expect(mcpManifest.schema_version).toBe("1.0");
+      expect(mcpManifest.name).toBe(expectedName);
+      expect(mcpManifest.transport).toBe("streamable-http");
+      expect(mcpManifest.endpoint).toBe(`${origin}/mcp`);
+      expect(mcpManifest.authentication).toEqual({ type: "none", public_read_access: true });
+      expect(mcpManifest.endpoints.jwks).toBe(`${origin}/.well-known/specverify-jwks.json`);
+      expect(mcpManifest.endpoints.llms_full_txt).toBe(`${origin}/llms-full.txt`);
+      expect(mcpManifest.endpoints.agent_card).toBe(`${origin}/.well-known/agent-card.json`);
+      expect(mcpManifest.tools.length).toBeGreaterThan(0);
+
+      // Verify manifest tools match live POST /mcp tools/list exactly
+      const liveToolsRes = await fetchWorker(`${origin}/mcp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 99, method: "tools/list", params: {} }),
+      });
+      const liveToolsJson = (await liveToolsRes.json()) as {
+        result: { tools: Array<{ name: string }> };
+      };
+      expect(mcpManifest.tools.map((t) => t.name)).toEqual(
+        liveToolsJson.result.tools.map((t) => t.name)
+      );
+
+      // 2. /.well-known/agent-card.json
+      const cardRes = await fetchWorker(`${origin}/.well-known/agent-card.json`);
+      expect(cardRes.status).toBe(200);
+      expect(cardRes.headers.get("Content-Type")).toContain("application/json");
+      expect(cardRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(cardRes.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      assertSecurityHeaders(cardRes);
+
+      const card = (await cardRes.json()) as {
+        protocolVersion: string;
+        url: string;
+        publicReadAccess: boolean;
+        authentication: { schemes: string[]; credentials: null };
+        mcpManifestUrl: string;
+        mcpEndpointUrl: string;
+        llmsFullTxtUrl: string;
+        jwksUrl: string;
+        skills: Array<{ id: string; name: string; description: string }>;
+      };
+      expect(card.protocolVersion).toBe("0.3.0");
+      expect(card.url).toBe(origin);
+      expect(card.publicReadAccess).toBe(true);
+      expect(card.authentication).toEqual({ schemes: [], credentials: null });
+      expect(card.mcpManifestUrl).toBe(`${origin}/.well-known/mcp.json`);
+      expect(card.mcpEndpointUrl).toBe(`${origin}/mcp`);
+      expect(card.llmsFullTxtUrl).toBe(`${origin}/llms-full.txt`);
+      expect(card.jwksUrl).toBe(`${origin}/.well-known/specverify-jwks.json`);
+      expect(card.skills.map((s) => s.id)).toEqual(mcpManifest.tools.map((t) => t.name));
+
+      // 3. /llms-full.txt
+      const fullRes = await fetchWorker(`${origin}/llms-full.txt`);
+      expect(fullRes.status).toBe(200);
+      expect(fullRes.headers.get("Content-Type")).toContain("text/markdown");
+      expect(fullRes.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      assertSecurityHeaders(fullRes);
+      const fullText = await fullRes.text();
+      expect(fullText.length).toBeGreaterThan(1000);
+      expect(fullText).toContain(expectedCorpusToken);
+
+      // 4. Preserved /.well-known/specverify-jwks.json, /llms.txt, /openapi.json cross-references
+      const jwksRes = await fetchWorker(`${origin}/.well-known/specverify-jwks.json`);
+      expect(jwksRes.status).toBe(200);
+      const llmsText = await (await fetchWorker(`${origin}/llms.txt`)).text();
+      expect(llmsText).toContain(`${origin}/.well-known/mcp.json`);
+      expect(llmsText).toContain(`${origin}/.well-known/agent-card.json`);
+      expect(llmsText).toContain(`${origin}/llms-full.txt`);
+      const openApi = (await (await fetchWorker(`${origin}/openapi.json`)).json()) as {
+        paths: Record<string, unknown>;
+      };
+      expect(openApi.paths["/.well-known/mcp.json"]).toBeDefined();
+      expect(openApi.paths["/.well-known/agent-card.json"]).toBeDefined();
+      expect(openApi.paths["/llms-full.txt"]).toBeDefined();
+    });
+  }
+
+  it("returns structured self-healing 4xx JSON with valid parameters, hints, and working example_url across all 3 hosts", async () => {
+    const cases: Array<{ url: string; init?: RequestInit; expectedStatus: number; verifyExampleGet?: boolean }> = [
+      // FIPS 400 / 404 / 405
+      { url: "https://fips.specverify.dev/api/v1/solve?fedramp=bogus", expectedStatus: 400, verifyExampleGet: true },
+      { url: "https://fips.specverify.dev/api/v1/query?slug=nonexistent-vendor", expectedStatus: 400, verifyExampleGet: true },
+      { url: "https://fips.specverify.dev/api/v1/query", init: { method: "POST" }, expectedStatus: 405, verifyExampleGet: true },
+      { url: "https://fips.specverify.dev/api/v1/compare", init: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vendors: ["aws"] }) }, expectedStatus: 400, verifyExampleGet: true },
+      { url: "https://fips.specverify.dev/api/v1/diff?since=not-a-date", expectedStatus: 400, verifyExampleGet: true },
+      { url: "https://fips.specverify.dev/api/v1/nonexistent-route", expectedStatus: 404, verifyExampleGet: true },
+      // Codes 400 / 404 / 405
+      { url: "https://codes.specverify.dev/api/v1/query?solarapp=maybe", expectedStatus: 400, verifyExampleGet: true },
+      { url: "https://codes.specverify.dev/api/v1/solve?city=atlantis&project_type=residential_solar", expectedStatus: 400, verifyExampleGet: true },
+      { url: "https://codes.specverify.dev/api/v1/compare", init: { method: "GET" }, expectedStatus: 405 },
+      { url: "https://codes.specverify.dev/api/v1/address?q=123", expectedStatus: 400 },
+      { url: "https://codes.specverify.dev/api/v1/nonexistent-route", expectedStatus: 404, verifyExampleGet: true },
+      // Hub 404 (JSON) / 405 & Discovery 405 & MCP GET 405
+      { url: "https://specverify.dev/api/v1/nonexistent", expectedStatus: 404, verifyExampleGet: true },
+      { url: "https://specverify.dev/does-not-exist", init: { headers: { Accept: "application/json" } }, expectedStatus: 404, verifyExampleGet: true },
+      { url: "https://specverify.dev/", init: { method: "POST" }, expectedStatus: 405, verifyExampleGet: true },
+      { url: "https://specverify.dev/.well-known/mcp.json", init: { method: "POST" }, expectedStatus: 405, verifyExampleGet: true },
+      { url: "https://specverify.dev/mcp", init: { method: "GET" }, expectedStatus: 405, verifyExampleGet: true },
+    ];
+
+    for (const c of cases) {
+      const res = await fetchWorker(c.url, c.init);
+      expect(res.status).toBe(c.expectedStatus);
+      expect(res.headers.get("Content-Type")).toContain("application/json");
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      assertSecurityHeaders(res);
+
+      const body = (await res.json()) as {
+        error?: string;
+        code?: string;
+        hint?: string;
+        example_url?: string;
+        valid_params?: string[];
+        valid_endpoints?: string[];
+        allowed_methods?: string[];
+      };
+      expect(typeof body.error).toBe("string");
+      expect(typeof body.code).toBe("string");
+      expect(typeof body.hint).toBe("string");
+      expect(typeof body.example_url).toBe("string");
+      expect(body.example_url).toMatch(/^https:\/\//);
+      expect(
+        Boolean(body.valid_params?.length || body.valid_endpoints?.length || body.allowed_methods?.length)
+      ).toBe(true);
+
+      if (c.verifyExampleGet && body.example_url) {
+        const exampleRes = await fetchWorker(body.example_url);
+        expect(exampleRes.status).toBe(200);
+      }
+    }
+  });
+});
+
+describe("Helium Audit Regressions (H1, H2, H3, M1, M2, M3)", () => {
+  it("H3: /dossier-request uses POST (never GET), includes honeypot, logs zero raw email PII, and states honest editorial@specverify.dev contact", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      for (const host of ["https://fips.specverify.dev", "https://codes.specverify.dev"]) {
+        const getRes = await fetchWorker(`${host}/dossier-request`);
+        expect(getRes.status).toBe(200);
+        expect(getRes.headers.get("Cache-Control")).toBe("no-store");
+        expect(getRes.headers.get("X-Robots-Tag")).toContain("noindex");
+        const getHtml = await getRes.text();
+        expect(getHtml).toMatch(/<form[^>]*method="POST"/i);
+        expect(getHtml).not.toMatch(/<form[^>]*method="GET"/i);
+        expect(getHtml).toContain('name="website"');
+        expect(getHtml).toContain("editorial@specverify.dev");
+
+        spy.mockClear();
+        const secretEmail = "secret-pii-user@example-health.org";
+        const postRes = await fetchWorker(`${host}/dossier-request`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: `vendor=aws&city=austin&project_type=residential_solar&org=Hospital&email=${encodeURIComponent(secretEmail)}&notes=${encodeURIComponent("<script>alert(1)</script>")}`,
+        });
+        expect(postRes.status).toBe(200);
+        expect(postRes.headers.get("Cache-Control")).toBe("no-store");
+        expect(postRes.headers.get("X-Robots-Tag")).toContain("noindex");
+        const postHtml = await postRes.text();
+        expect(postHtml).toContain("editorial@specverify.dev");
+        expect(postHtml).not.toContain("<script>alert(1)</script>");
+        const loggedText = spy.mock.calls.map((c) => c.join(" ")).join("\n");
+        expect(loggedText).not.toContain(secretEmail);
+        expect(loggedText).not.toContain("<script>");
+
+        // Honeypot submission must suppress demand logging
+        spy.mockClear();
+        const botRes = await fetchWorker(`${host}/dossier-request`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "vendor=aws&city=austin&website=https://spam-bot.invalid",
+        });
+        expect(botRes.status).toBe(200);
+        expect(spy.mock.calls.length).toBe(0);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("M2: zero s-maxage on Vary: Accept negotiated routes across hub, fips, and codes while single-format routes remain publicly cacheable", async () => {
+    const negotiatedUrls = [
+      "https://specverify.dev/",
+      "https://specverify.dev/mcp-docs",
+      "https://specverify.dev/verify",
+      "https://fips.specverify.dev/",
+      "https://fips.specverify.dev/vendor/servicenow",
+      "https://fips.specverify.dev/changelog",
+      "https://fips.specverify.dev/traps",
+      "https://codes.specverify.dev/",
+      "https://codes.specverify.dev/city/austin",
+      "https://codes.specverify.dev/address",
+      "https://codes.specverify.dev/traps",
+    ];
+    for (const u of negotiatedUrls) {
+      const res = await fetchWorker(u);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Vary")).toContain("Accept");
+      expect(res.headers.get("Cache-Control")).toBe("private, max-age=60");
+      expect(res.headers.get("Cache-Control")).not.toContain("s-maxage");
+    }
+
+    const singleFormatUrls = [
+      "https://specverify.dev/index.md",
+      "https://specverify.dev/llms.txt",
+      "https://specverify.dev/openapi.json",
+      "https://fips.specverify.dev/vendor/aws.md",
+      "https://fips.specverify.dev/rss.xml",
+      "https://fips.specverify.dev/api/v1/query?slug=aws",
+      "https://codes.specverify.dev/city/austin.md",
+      "https://codes.specverify.dev/api/v1/query?city=austin",
+    ];
+    for (const u of singleFormatUrls) {
+      const res = await fetchWorker(u);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Cache-Control")).toContain("s-maxage=3600");
+      expect(res.headers.get("Vary") || "").not.toContain("Accept");
+    }
+  });
+
+  it("M3: unifies contact email to editorial@specverify.dev across hub, fips, and codes with zero legacy alias drift", async () => {
+    const pages = [
+      "https://specverify.dev/contact",
+      "https://specverify.dev/contact.md",
+      "https://specverify.dev/privacy",
+      "https://fips.specverify.dev/contact",
+      "https://fips.specverify.dev/contact.md",
+      "https://codes.specverify.dev/contact",
+    ];
+    for (const u of pages) {
+      const res = await fetchWorker(u);
+      expect(res.status).toBe(200);
+      const body = await res.text();
+      expect(body).toContain("editorial@specverify.dev");
+      expect(body).not.toContain("corrections@specverify.dev");
+      expect(body).not.toContain("codes@specverify.dev");
+      expect(body).not.toContain("privacy@specverify.dev");
+      expect(body).not.toContain("security@specverify.dev");
+    }
+  });
+
+  it("H1 & M1: ServiceNow GCC reflects accurate #13 FedRAMP rank and building-codes uses /status/states/<state> (zero dead /state-portal/<state> URLs)", async () => {
+    const snRes = await fetchWorker("https://fips.specverify.dev/api/v1/query?slug=servicenow");
+    expect(snRes.status).toBe(200);
+    const snJson = (await snRes.json()) as { vendor: { fips_140_2_sunset_note: string } };
+    expect(snJson.vendor.fips_140_2_sunset_note).toContain("#13 most-reused");
+    expect(snJson.vendor.fips_140_2_sunset_note).not.toContain("#1 most-reused");
+
+    const bcRes = await fetchWorker("https://codes.specverify.dev/api/v1/query");
+    expect(bcRes.status).toBe(200);
+    const bcText = await bcRes.text();
+    expect(bcText).not.toContain("energycodes.gov/state-portal/");
+    expect(bcText).toContain("energycodes.gov/status/states/alabama");
+    expect(bcText).toContain("energycodes.gov/status/states/wyoming");
   });
 });

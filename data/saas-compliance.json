@@ -75,9 +75,9 @@
       "Gemini for Government holds FedRAMP 20x Low (FR2604952026), distinct from core GCP High (FR1805751477)."
     ],
     "source_urls": [
-      "https://cloud.google.com/security/compliance/fips-140-2-validated",
+      "https://cloud.google.com/security/compliance/fips-140-validated",
       "https://cloud.google.com/security/compliance/fedramp",
-      "https://cloud.google.com/security/compliance/hipaa",
+      "https://docs.cloud.google.com/docs/security/compliance/hipaa",
       "https://marketplace.fedramp.gov/products/FR1805751477",
       "https://marketplace.fedramp.gov/products/FR2604952026"
     ],
@@ -104,7 +104,7 @@
     ],
     "source_urls": [
       "https://www.cloudflare.com/trust-hub/compliance-resources/",
-      "https://developers.cloudflare.com/ssl/reference/compliance/",
+      "https://developers.cloudflare.com/ssl/reference/compliance-and-vulnerabilities/",
       "https://marketplace.fedramp.gov/products/FR2000863987A"
     ],
     "verified_at": "2026-12-22"
@@ -157,7 +157,7 @@
       "AI/ML serving features and third-party marketplace connectors may sit outside the HIPAA/FedRAMP boundary."
     ],
     "source_urls": [
-      "https://docs.databricks.com/aws/en/security/privacy/compliance-security-profile",
+      "https://docs.databricks.com/aws/en/security/privacy/security-profile",
       "https://www.databricks.com/trust/compliance",
       "https://marketplace.fedramp.gov/products/FR2324740262",
       "https://marketplace.fedramp.gov/products/FR2525247858"
@@ -184,8 +184,8 @@
       "Free, Pro, and Business+ Slack plans do NOT offer a HIPAA BAA; even on Enterprise Grid, PHI is prohibited in channel names, display names, and unapproved bots."
     ],
     "source_urls": [
-      "https://slack.com/trust/compliance/fedramp",
-      "https://slack.com/trust/compliance/hipaa",
+      "https://slack.com/trust/compliance",
+      "https://slack.com/help/articles/360020685594-Slack-and-HIPAA",
       "https://marketplace.fedramp.gov/products/FR2230252267",
       "https://marketplace.fedramp.gov/products/FR1823447014"
     ],
@@ -212,7 +212,7 @@
     ],
     "source_urls": [
       "https://www.zoomgov.com/",
-      "https://www.zoom.com/en/trust/compliance/",
+      "https://www.zoom.com/en/trust/legal-compliance/",
       "https://marketplace.fedramp.gov/products/FR1825941347A"
     ],
     "verified_at": "2026-12-22"
@@ -239,7 +239,7 @@
     ],
     "source_urls": [
       "https://openai.com/enterprise-privacy/",
-      "https://help.openai.com/en/articles/8660679-how-can-i-get-a-business-associate-agreement-baa-with-openai",
+      "https://help.openai.com/en/articles/8660679-getting-a-business-associate-agreement-for-the-openai-api",
       "https://marketplace.fedramp.gov/products/FR2533155773"
     ],
     "verified_at": "2026-12-22"
@@ -264,7 +264,7 @@
       "Claude Free, Pro, and Team tiers cannot process PHI or CUI under any circumstances."
     ],
     "source_urls": [
-      "https://www.anthropic.com/news/claude-for-government",
+      "https://claude.com/solutions/government",
       "https://trust.anthropic.com/",
       "https://marketplace.fedramp.gov/products/FR2434554673",
       "https://marketplace.fedramp.gov/products/F1603047866"
@@ -316,7 +316,7 @@
       "Self-hosted runners not built with FIPS-mode binaries silently break FIPS compliance in CI/CD pipelines."
     ],
     "source_urls": [
-      "https://docs.gitlab.com/ee/development/fips_compliance.html",
+      "https://docs.gitlab.com/development/fips_gitlab/",
       "https://about.gitlab.com/solutions/public-sector/",
       "https://marketplace.fedramp.gov/products/FR2411959145"
     ],
@@ -343,7 +343,7 @@
     ],
     "source_urls": [
       "https://www.atlassian.com/trust/compliance/resources/hipaa",
-      "https://www.atlassian.com/solutions/government",
+      "https://www.atlassian.com/trust/compliance/resources/fedramp",
       "https://marketplace.fedramp.gov/products/FR2412062433"
     ],
     "verified_at": "2026-12-22"
@@ -369,7 +369,7 @@
     ],
     "source_urls": [
       "https://docs.datadoghq.com/agent/configuration/fips-compliance/",
-      "https://docs.datadoghq.com/data_security/hipaa/",
+      "https://docs.datadoghq.com/data_security/hipaa_compliance/",
       "https://marketplace.fedramp.gov/products/FR2023864279A"
     ],
     "verified_at": "2026-12-22"
@@ -395,8 +395,8 @@
       "Device-bound AAL3 claims require end-user hardware TPMs meeting FIPS 140-3 Level 2+, not merely Okta FastPass software alone."
     ],
     "source_urls": [
-      "https://www.okta.com/security/",
-      "https://help.okta.com/en-us/content/topics/security/fips-mode.htm",
+      "https://trust.okta.com/",
+      "https://help.okta.com/oag/en-us/content/topics/access-gateway/enable-fips-mode.htm",
       "https://marketplace.fedramp.gov/products/FR2131856836",
       "https://marketplace.fedramp.gov/products/F1512167750"
     ],
@@ -422,8 +422,8 @@
       "Shield Platform Encryption & Event Monitoring are costly add-ons commonly required to satisfy auditor controls for PHI/CUI."
     ],
     "source_urls": [
-      "https://www.salesforce.com/company/trust/",
-      "https://www.salesforce.com/government/security/",
+      "https://trust.salesforce.com/",
+      "https://compliance.salesforce.com/en/services/salesforce-government-cloud-plus-hyperforce",
       "https://marketplace.fedramp.gov/products/FR2003061248"
     ],
     "verified_at": "2026-12-22"
@@ -448,8 +448,8 @@
       "Standard commercial cloud.mongodb.com is completely separate from Atlas for Government (cloud.mongodbgov.com)."
     ],
     "source_urls": [
-      "https://www.mongodb.com/solutions/industries/government",
-      "https://www.mongodb.com/cloud/trust",
+      "https://www.mongodb.com/products/platform/atlas-for-government",
+      "https://www.mongodb.com/products/platform/trust",
       "https://marketplace.fedramp.gov/products/FR2122150307"
     ],
     "verified_at": "2026-12-22"
@@ -524,7 +524,7 @@
       "Notion AI features and third-party embeds require separate review before processing PHI; NOT suitable for direct patient messaging or federal CUI."
     ],
     "source_urls": [
-      "https://www.notion.com/help/hipaa-compliance",
+      "https://www.notion.com/help/hipaa",
       "https://www.notion.com/trust-center"
     ],
     "verified_at": "2026-12-22"
@@ -550,7 +550,7 @@
     ],
     "source_urls": [
       "https://www.figma.com/security/",
-      "https://help.figma.com/hc/en-us/articles/22476646840087-Figma-for-Government",
+      "https://www.figma.com/government/",
       "https://marketplace.fedramp.gov/products/FR2311345531"
     ],
     "verified_at": "2026-12-22"
@@ -600,8 +600,8 @@
       "Zero FedRAMP Marketplace authorization and no GovCloud option for federal agencies or CMMC Level 2 CUI."
     ],
     "source_urls": [
-      "https://legal.hubspot.com/hipaa",
-      "https://www.hubspot.com/security"
+      "https://knowledge.hubspot.com/account-security/store-sensitive-data",
+      "https://legal.hubspot.com/security"
     ],
     "verified_at": "2026-12-22"
   },
@@ -649,8 +649,8 @@
       "Dropbox Sign (formerly HelloSign) uses a separate annual Standard/Premium contract threshold for its HIPAA BAA."
     ],
     "source_urls": [
-      "https://help.dropbox.com/security/hipaa-compliance",
-      "https://www.dropbox.com/trust"
+      "https://help.dropbox.com/security/hipaa-hitech-overview",
+      "https://trust.dropbox.com/"
     ],
     "verified_at": "2026-12-22"
   },
@@ -664,7 +664,7 @@
     "fedramp_marketplace_ids": ["F1305072116"],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
-    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: ServiceNow Government Community Cloud (GCC, #1 most-reused product in the FedRAMP Marketplace with 295 reuses) operates within a FIPS-validated boundary; verify current FIPS 140-3 CMVP certificate bindings for Platform Encryption & Edge Encryption proxies.",
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: ServiceNow Government Community Cloud (GCC, #13 most-reused product in the FedRAMP Marketplace with 295 reuses; #1 is AWS GovCloud at 1,254) operates within a FIPS-validated boundary; verify current FIPS 140-3 CMVP certificate bindings for Platform Encryption & Edge Encryption proxies.",
     "govramp_status": "Authorized (via FedRAMP High reciprocity)",
     "hipaa_baa_available": true,
     "hipaa_baa_min_tier": "Enterprise / Healthcare & Life Sciences Service Management with executed BAA",

@@ -1,5 +1,5 @@
 import changelogRaw from "../data/fedramp-changelog.json";
-import { CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
+import { CACHE_CONTROL_NEGOTIATED, CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
 
 export interface FedrampDiffItem {
   id: string;
@@ -345,21 +345,30 @@ export function handleFipsChangelogRequest(request: Request, url: URL): Response
 
   if (!isChangelog && !isRss && !isDiffApi) return null;
 
-  const isHead = request.method === "HEAD";
-  if (request.method !== "GET" && !isHead) {
-    return new Response(
-      JSON.stringify({ error: "Method not allowed", allowed_methods: ["GET", "HEAD"] }),
-      {
-        status: 405,
-        headers: buildHeaders("application/json; charset=utf-8", "no-store"),
-      }
-    );
-  }
-
   const origin =
     url.hostname === "localhost" || url.hostname === "127.0.0.1"
       ? `${url.protocol}//${url.host}`
       : DEFAULT_ORIGIN;
+
+  const isHead = request.method === "HEAD";
+  if (request.method !== "GET" && !isHead) {
+    const headers = buildHeaders("application/json; charset=utf-8", "no-store");
+    headers.set("Allow", "GET, HEAD");
+    return new Response(
+      JSON.stringify({
+        error: "Method not allowed",
+        code: "METHOD_NOT_ALLOWED",
+        allowed_methods: ["GET", "HEAD"],
+        valid_params: ["since", "format"],
+        example_url: `${origin}/api/v1/diff?since=${CHANGELOG.meta.updated_at}`,
+        hint: "Use HTTP GET or HEAD on /api/v1/diff, /changelog, or /rss.xml.",
+      }),
+      {
+        status: 405,
+        headers,
+      }
+    );
+  }
 
   if (isRss) {
     const xml = renderRssXml(origin);
@@ -378,10 +387,13 @@ export function handleFipsChangelogRequest(request: Request, url: URL): Response
       return new Response(
         JSON.stringify({
           error: "Unknown query parameter(s)",
+          code: "UNKNOWN_QUERY_PARAM",
           unknown_params: unknownParams,
           valid_params: ["since", "format"],
           did_you_mean: { since: "YYYY-MM-DD" },
           retry_url: `${origin}/api/v1/diff?since=${CHANGELOG.meta.updated_at}`,
+          example_url: `${origin}/api/v1/diff?since=${CHANGELOG.meta.updated_at}`,
+          hint: "Pass optional ?since=YYYY-MM-DD to filter FedRAMP Marketplace diff entries on or after that date.",
         }),
         {
           status: 400,
@@ -395,9 +407,13 @@ export function handleFipsChangelogRequest(request: Request, url: URL): Response
       return new Response(
         JSON.stringify({
           error: "Invalid 'since' date format; expected YYYY-MM-DD",
+          code: "INVALID_DATE_FORMAT",
           received: since,
+          valid_params: ["since", "format"],
           valid_example: "2026-12-22",
           retry_url: `${origin}/api/v1/diff?since=2026-12-22`,
+          example_url: `${origin}/api/v1/diff?since=2026-12-22`,
+          hint: "Format the 'since' query parameter as an ISO-8601 calendar date (YYYY-MM-DD).",
         }),
         {
           status: 400,
@@ -414,24 +430,26 @@ export function handleFipsChangelogRequest(request: Request, url: URL): Response
   }
 
   // /changelog or /changelog.md
-  const fmt = pathname.endsWith(".md") ? "md" : preferredFormat(request, url);
+  const isMdMirror = pathname.endsWith(".md");
+  const changelogCache = isMdMirror ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED;
+  const fmt = isMdMirror ? "md" : preferredFormat(request, url);
   if (fmt === "md") {
     const md = renderChangelogMarkdown(origin);
     return new Response(isHead ? null : md, {
       status: 200,
-      headers: buildHeaders("text/markdown; charset=utf-8", CACHE_CONTROL_PUBLIC),
+      headers: buildHeaders("text/markdown; charset=utf-8", changelogCache),
     });
   }
   if (fmt === "json") {
     return new Response(isHead ? null : JSON.stringify(getFipsChangelogSummary(null), null, 2), {
       status: 200,
-      headers: buildHeaders("application/json; charset=utf-8", CACHE_CONTROL_PUBLIC),
+      headers: buildHeaders("application/json; charset=utf-8", changelogCache),
     });
   }
 
   const html = renderChangelogHtml(origin);
   return new Response(isHead ? null : html, {
     status: 200,
-    headers: buildHeaders("text/html; charset=utf-8", CACHE_CONTROL_PUBLIC),
+    headers: buildHeaders("text/html; charset=utf-8", changelogCache),
   });
 }

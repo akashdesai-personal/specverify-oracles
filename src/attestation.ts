@@ -1,4 +1,4 @@
-import { CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
+import { CACHE_CONTROL_NEGOTIATED, CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
 import type { Env } from "./discovery";
 
 export const ATTESTATION_KEY_ID = "sv-ed25519-2026-12";
@@ -836,10 +836,12 @@ export async function handleVerifyRequest(
   const formatParam = (url.searchParams.get("format") || "").toLowerCase();
   const rawPath = url.pathname.replace(/\/+$/, "") || "/";
 
-  const isMd = rawPath.endsWith(".md") || accept.includes("text/markdown") || formatParam === "md";
+  const isMdMirror = rawPath.endsWith(".md");
+  const isMd = isMdMirror || accept.includes("text/markdown") || formatParam === "md";
   const isJson =
     formatParam === "json" ||
     (accept.includes("application/json") && !accept.includes("text/html"));
+  const verifyCacheControl = isMdMirror ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED;
 
   // Extract token from /verify/<token> (stripping optional .md) or ?token=
   let token = "";
@@ -857,7 +859,7 @@ export async function handleVerifyRequest(
 
   if (!token) {
     if (isJson) {
-      const headers = securityHeaders("application/json; charset=utf-8", CACHE_CONTROL_PUBLIC);
+      const headers = securityHeaders("application/json; charset=utf-8", verifyCacheControl);
       headers.set("Access-Control-Allow-Origin", "*");
       return new Response(
         JSON.stringify(
@@ -878,13 +880,13 @@ export async function handleVerifyRequest(
         `# SpecVerify Cryptographic Attestation Verifier\n\nVerify any stateless Ed25519 compliance receipt at \`${origin}/verify/<token>\` (supports HTML, \`Accept: application/json\`, and \`Accept: text/markdown\`).\n\nPublic JWKS: ${origin}/.well-known/specverify-jwks.json\n`,
         {
           status: 200,
-          headers: securityHeaders("text/markdown; charset=utf-8", CACHE_CONTROL_PUBLIC),
+          headers: securityHeaders("text/markdown; charset=utf-8", verifyCacheControl),
         }
       );
     }
     return new Response(renderVerifyLandingHtml(origin, env), {
       status: 200,
-      headers: securityHeaders("text/html; charset=utf-8", CACHE_CONTROL_PUBLIC),
+      headers: securityHeaders("text/html; charset=utf-8", verifyCacheControl),
     });
   }
 
@@ -895,7 +897,7 @@ export async function handleVerifyRequest(
       : result.status === "malformed_token"
         ? 400
         : 422;
-  const cacheControl = result.status === "valid_ed25519" ? CACHE_CONTROL_PUBLIC : "no-store";
+  const cacheControl = result.status === "valid_ed25519" ? verifyCacheControl : "no-store";
 
   if (isJson) {
     const headers = securityHeaders("application/json; charset=utf-8", cacheControl);

@@ -1,5 +1,6 @@
 import buildingCodesData from "../data/building-codes.json";
 import {
+  CACHE_CONTROL_NEGOTIATED,
   CACHE_CONTROL_PUBLIC,
   classifyUserAgent,
   escapeHtml,
@@ -353,7 +354,7 @@ function wantsJson(request: Request): boolean {
 function jsonResponse(
   data: unknown,
   status = 200,
-  cacheControl = CACHE_CONTROL_PUBLIC,
+  cacheControl = CACHE_CONTROL_NEGOTIATED,
   extra?: Record<string, string>
 ): Response {
   const h = securityHeaders("application/json; charset=utf-8", cacheControl);
@@ -367,7 +368,7 @@ function jsonResponse(
 function mdResponse(
   markdown: string,
   status = 200,
-  cacheControl = CACHE_CONTROL_PUBLIC,
+  cacheControl = CACHE_CONTROL_NEGOTIATED,
   extra?: Record<string, string>
 ): Response {
   const h = securityHeaders("text/markdown; charset=utf-8", cacheControl);
@@ -381,7 +382,7 @@ function mdResponse(
 function htmlResponse(
   html: string,
   status = 200,
-  cacheControl = CACHE_CONTROL_PUBLIC,
+  cacheControl = CACHE_CONTROL_NEGOTIATED,
   extra?: Record<string, string>
 ): Response {
   const h = securityHeaders("text/html; charset=utf-8", cacheControl);
@@ -396,10 +397,25 @@ function notFoundResponse(pathname: string, isApi: boolean, origin: string): Res
   if (isApi) {
     return jsonResponse(
       {
-        error: "Resource not found",
+        error: `Resource not found at '${pathname}'.`,
+        code: "NOT_FOUND",
         path: pathname,
-        did_you_mean: ["/api/v1/query", "/api/v1/solve", "/api/v1/compare"],
+        valid_endpoints: [
+          "/api/v1/query",
+          "/api/v1/solve",
+          "/api/v1/compare",
+          "/api/v1/address",
+          "/mcp",
+          "/.well-known/mcp.json",
+          "/.well-known/agent-card.json",
+          "/llms.txt",
+          "/llms-full.txt",
+          "/openapi.json",
+        ],
+        did_you_mean: ["/api/v1/query", "/api/v1/solve", "/api/v1/compare", "/api/v1/address"],
         retry_url: `${origin}/api/v1/query`,
+        example_url: `${origin}/api/v1/solve?city=san-francisco&project_type=residential_solar&format=compact`,
+        hint: "Use one of valid_endpoints on codes.specverify.dev, or inspect /openapi.json.",
       },
       404,
       "no-store"
@@ -1018,6 +1034,47 @@ function renderStateMarkdown(abbr: string, rec: StateBaselineRecord, origin: str
   return lines.join("\n") + "\n";
 }
 
+export function buildCodesLlmsFullTxt(origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, "");
+  const stateRows = Object.entries(STATE_BASELINES)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(
+      ([abbr, rec]) =>
+        `| ${abbr} | ${rec.name} | ${rec.ibc} | ${rec.irc} | ${rec.iecc} | ${rec.nec} | ${rec.fema_tier} |`
+    )
+    .join("\n");
+
+  const header = [
+    `# SpecVerify Municipal Building Codes & AHJ Index — Complete Corpus`,
+    ``,
+    `> Verified: ${VERIFIED_AT} | Curated Major AHJs: ${CITIES.length} | State & DC Baselines: ${Object.keys(STATE_BASELINES).length} | Nationwide Address Resolution: 30,467 FEMA BCAT Jurisdictions | License: CC-BY-4.0`,
+    `> Informational reference only; not legal, architectural, or engineering-stamp advice. Confirm final adopted editions and local amendments with the governing AHJ.`,
+    ``,
+    `## Machine Endpoints`,
+    `- **Street Address Resolver (30,467 FEMA BCAT + 25 curated AHJs):** ${cleanOrigin}/api/v1/address`,
+    `- **Deterministic Query API:** ${cleanOrigin}/api/v1/query`,
+    `- **Project-Type Code & Permit Solver (with Ed25519 attestation):** ${cleanOrigin}/api/v1/solve`,
+    `- **Multi-City Delta Compare:** POST ${cleanOrigin}/api/v1/compare`,
+    `- **Streamable HTTP MCP:** POST ${cleanOrigin}/mcp`,
+    `- **MCP Manifest:** ${cleanOrigin}/.well-known/mcp.json`,
+    `- **A2A Agent Card:** ${cleanOrigin}/.well-known/agent-card.json`,
+    `- **Public Ed25519 JWKS:** ${cleanOrigin}/.well-known/specverify-jwks.json`,
+    `- **OpenAPI 3.1:** ${cleanOrigin}/openapi.json`,
+    ``,
+    `## 50-State + DC Building Code Baselines`,
+    ``,
+    `| State | Name | IBC | IRC | IECC | NEC | FEMA BCAT Tier |`,
+    `| :--- | :--- | :--- | :--- | :--- | :--- | :--- |`,
+    stateRows,
+    ``,
+    `---`,
+    ``,
+  ].join("\n");
+
+  const cityCorpus = CITIES.map((c) => renderCityMarkdown(c, cleanOrigin).trim()).join("\n\n---\n\n");
+  return `${header}${cityCorpus}\n`;
+}
+
 function renderHomeMarkdown(origin: string): string {
   const solarLive = CITIES.filter((c) => c.solarapp_adopted === true).map((c) => c.city);
   const lines = [
@@ -1562,9 +1619,9 @@ async function handleDossierRequest(request: Request, url: URL, origin: string):
       return jsonResponse({ error: "Request body exceeds 16 KB limit." }, 400, "no-store");
     }
     let address = "";
-    let email = "";
     let city = "";
     let projectType = "";
+    let honeypot = "";
     const contentType = (request.headers.get("Content-Type") || "").toLowerCase();
     if (contentType.includes("application/json")) {
       let parsed: unknown;
@@ -1576,44 +1633,50 @@ async function handleDossierRequest(request: Request, url: URL, origin: string):
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
         const json = parsed as Record<string, unknown>;
         address = typeof json.address === "string" ? json.address.slice(0, 300) : "";
-        email = typeof json.email === "string" ? json.email.slice(0, 200) : "";
         city = typeof json.city === "string" ? json.city.slice(0, 100) : "";
         projectType = typeof json.project_type === "string" ? json.project_type.slice(0, 100) : "";
+        honeypot = typeof json.website === "string" ? json.website.trim().slice(0, 200) : "";
       }
     } else if (contentType.includes("application/x-www-form-urlencoded")) {
       const form = new URLSearchParams(rawBody.text);
       address = (form.get("address") || "").slice(0, 300);
-      email = (form.get("email") || "").slice(0, 200);
       city = (form.get("city") || "").slice(0, 100);
       projectType = (form.get("project_type") || "").slice(0, 100);
+      honeypot = (form.get("website") || "").trim().slice(0, 200);
     }
 
-    // Honest $0 Painted Door telemetry (Workers Observability structured log; zero fake checkout)
-    console.log(
-      JSON.stringify({
-        event: "dossier_painted_door_click",
-        host: "codes.specverify.dev",
-        product: "address_building_code_ahj_brief_29",
-        city,
-        project_type: projectType,
-        has_address: address.trim().length > 0,
-        has_email: email.trim().length > 0,
-        ua_class: classifyUserAgent(request.headers.get("User-Agent")),
-        ts: new Date().toISOString(),
-      })
-    );
+    const safeCity = CITY_BY_SLUG.has(city.trim().toLowerCase()) ? city.trim().toLowerCase() : "other";
+    const safeProjectType = (PROJECT_TYPES as readonly string[]).includes(projectType.trim().toLowerCase())
+      ? projectType.trim().toLowerCase()
+      : "other";
+
+    // Honest $0 Demand Validation telemetry (allowlisted enums only; zero raw PII/email/address logged; skip honeypot bots)
+    if (!honeypot) {
+      console.log(
+        JSON.stringify({
+          event: "dossier_painted_door_submit",
+          host: "codes.specverify.dev",
+          product: "address_building_code_ahj_brief_29",
+          city: safeCity,
+          project_type: safeProjectType,
+          has_address: address.trim().length > 0,
+          ua_class: classifyUserAgent(request.headers.get("User-Agent")),
+          ts: new Date().toISOString(),
+        })
+      );
+    }
 
     const body = `
       <div class="card">
-        <h1>Early Access Interest Logged ($0 Charged)</h1>
+        <h1>Early Access Demand Logged ($0 Charged)</h1>
         <div class="atomic-box" style="background:var(--ok-bg);border-color:#86efac;border-left-color:#16a34a;color:#14532d">
-          <strong>No payment was collected.</strong> This is an honest Early Access interest check for the upcoming <strong>$29 Timestamped Primary-Source Address Building-Code &amp; AHJ Compliance Brief (PDF)</strong>.
+          <strong>No payment was collected and no email address was stored.</strong> This is an honest Early Access demand check for the upcoming <strong>$29 Timestamped Primary-Source Address Building-Code &amp; AHJ Compliance Brief (PDF)</strong>.
         </div>
-        <p>We recorded your request for ${escapeHtml(city || address || "your jurisdiction")} (${escapeHtml(projectType || "building code brief")}). In the meantime, use our free <a href="/solver">Code &amp; Permit Solver</a> and <a href="/">25-city / 50-state index</a>.</p>
+        <p>We logged anonymized demand for ${escapeHtml(city || address || "your jurisdiction")} (${escapeHtml(projectType || "building code brief")}). Want direct notification when automated PDF briefs launch? Email <a href="mailto:editorial@specverify.dev?subject=Building%20Code%20Brief%20Early%20Access">editorial@specverify.dev</a>. In the meantime, use our free <a href="/solver">Code &amp; Permit Solver</a> and <a href="/">25-city / 50-state index</a>.</p>
       </div>
     `;
     return htmlResponse(
-      renderLayout("Early Access Confirmed ($0)", "No payment collected — early access interest recorded.", body, origin, undefined, {
+      renderLayout("Early Access Confirmed ($0)", "No payment collected — anonymized early access demand recorded.", body, origin, undefined, {
         canonicalPath: "/dossier-request",
         robots: "noindex, nofollow",
       }),
@@ -1623,27 +1686,18 @@ async function handleDossierRequest(request: Request, url: URL, origin: string):
     );
   }
 
-  // Also log page-view interest signal on GET with query param ?submitted=1
-  if (url.searchParams.get("submitted") === "1") {
-    console.log(
-      JSON.stringify({
-        event: "dossier_painted_door_click",
-        host: "codes.specverify.dev",
-        product: "address_building_code_ahj_brief_29",
-        ua_class: classifyUserAgent(request.headers.get("User-Agent")),
-        ts: new Date().toISOString(),
-      })
-    );
-  }
-
   const body = `
     <h1>$29 Timestamped Primary-Source Address Building-Code &amp; AHJ Compliance Brief (PDF) — Early Access</h1>
-    <p class="subtitle">Currently <strong>$0 — Early Access Waitlist</strong>. Zero credit card required and no checkout is active yet.</p>
+    <p class="subtitle">Currently <strong>$0 — Early Access Demand Validation</strong>. Zero credit card required, no checkout active, and no email database storing waitlist addresses.</p>
     <div class="atomic-box">
-      <strong>What we are validating:</strong> A parcel-specific, timestamped PDF packet verifying the exact AHJ boundary, active IBC/IRC/IECC/ASHRAE 90.1/NEC editions, imminent code cutoff dates, SolarAPP+ eligibility, local amendments, and primary municipal citation links for one US street address.
+      <strong>What we are validating:</strong> A parcel-specific, timestamped PDF packet verifying the exact AHJ boundary, active IBC/IRC/IECC/ASHRAE 90.1/NEC editions, imminent code cutoff dates, SolarAPP+ eligibility, local amendments, and primary municipal citation links for one US street address. Submitting below logs anonymized jurisdiction demand only; email <a href="mailto:editorial@specverify.dev?subject=Building%20Code%20Brief%20Early%20Access">editorial@specverify.dev</a> for direct launch notification.
     </div>
     <div class="card">
-      <form method="post" action="/dossier-request">
+      <form method="POST" action="/dossier-request">
+        <div style="position:absolute;left:-9999px;opacity:0" aria-hidden="true">
+          <label for="website">Website</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+        </div>
         <div class="form-grid">
           <div>
             <label for="city">City / Jurisdiction</label>
@@ -1658,16 +1712,12 @@ async function handleDossierRequest(request: Request, url: URL, origin: string):
             </select>
           </div>
           <div>
-            <label for="address">Street Address (optional)</label>
+            <label for="address">Street Address or ZIP (optional, not persisted)</label>
             <input type="text" id="address" name="address" placeholder="123 Main St, ZIP" />
-          </div>
-          <div>
-            <label for="email">Work Email (optional)</label>
-            <input type="email" id="email" name="email" placeholder="you@company.com" />
           </div>
         </div>
         <p style="margin-top:14px;margin-bottom:0">
-          <button type="submit">Join Early Access Waitlist ($0 — No Payment)</button>
+          <button type="submit">Register $0 Early-Access Demand</button>
         </p>
       </form>
     </div>
@@ -1720,7 +1770,7 @@ function renderStaticPage(slug: "about" | "privacy" | "terms" | "contact", origi
   const body = `
     <h1>Contact</h1>
     <div class="card">
-      <p>Report a code cycle update, municipal ordinance change, or SolarAPP+ status correction for <strong>codes.specverify.dev</strong> via <a href="https://specverify.dev/contact">SpecVerify Media Contact</a> or email <code>codes@specverify.dev</code>.</p>
+      <p>Report a code cycle update, municipal ordinance change, or SolarAPP+ status correction for <strong>codes.specverify.dev</strong> via <a href="https://specverify.dev/contact">SpecVerify Media Contact</a> or email <a href="mailto:editorial@specverify.dev">editorial@specverify.dev</a>.</p>
       <p>Please include the jurisdiction name, official ordinance/bulletin number, effective date, and a direct <code>.gov</code> source link.</p>
     </div>
   `;
@@ -2002,8 +2052,21 @@ export async function handleCodesRequest(
 
   // --- API routes ---
   if (cleanPath === "/api/v1/query") {
+    const queryExampleUrl = `${origin}/api/v1/query?state=CA&solarapp=true&format=compact`;
     if (request.method !== "GET" && request.method !== "HEAD") {
-      return jsonResponse({ error: "Method not allowed. Use GET." }, 405, "no-store");
+      return jsonResponse(
+        {
+          error: "Method not allowed. Use GET.",
+          code: "METHOD_NOT_ALLOWED",
+          allowed_methods: ["GET", "HEAD"],
+          valid_params: ["q", "city", "state", "solarapp", "ibc", "nec", "fields", "format"],
+          example_url: queryExampleUrl,
+          hint: "Send HTTP GET or HEAD to /api/v1/query with optional filter parameters.",
+        },
+        405,
+        "no-store",
+        { Allow: "GET, HEAD" }
+      );
     }
     const validParams = ["q", "city", "state", "solarapp", "ibc", "nec", "fields", "format"];
     const validSet = new Set(validParams);
@@ -2039,10 +2102,13 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: `Unrecognized query parameter(s): ${unknownKeys.join(", ")}. Unknown filter parameters are rejected instead of silently ignored.`,
+          code: "UNKNOWN_QUERY_PARAM",
           unknown_params: unknownKeys,
           did_you_mean: didYouMean,
           valid_params: validParams,
           retry_url: `${origin}/api/v1/query${retry.toString() ? `?${retry.toString()}` : ""}`,
+          example_url: queryExampleUrl,
+          hint: `Use only supported keys from valid_params (${validParams.join(", ")}).`,
         },
         400,
         "no-store"
@@ -2054,9 +2120,13 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: `Invalid format '${rawFormat}'.`,
+          code: "INVALID_FORMAT",
+          valid_params: validParams,
           allowed_values: ["full", "compact"],
           did_you_mean: suggestParam(rawFormat, ["full", "compact"]),
           retry_url: `${origin}/api/v1/query?format=compact`,
+          example_url: queryExampleUrl,
+          hint: "Pass ?format=full or ?format=compact.",
         },
         400,
         "no-store"
@@ -2079,9 +2149,13 @@ export async function handleCodesRequest(
         return jsonResponse(
           {
             error: `Invalid solarapp filter '${rawSolar}'.`,
+            code: "INVALID_SOLARAPP_FILTER",
+            valid_params: validParams,
             allowed_values: ["any", "true", "pilot", "false"],
             did_you_mean: suggestParam(rawSolar, ["true", "pilot", "false"]),
             retry_url: `${origin}/api/v1/query?${next.toString()}`,
+            example_url: queryExampleUrl,
+            hint: "Pass ?solarapp=true, ?solarapp=pilot, ?solarapp=false, or ?solarapp=any.",
           },
           400,
           "no-store"
@@ -2097,8 +2171,13 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: `Unknown city '${cityFilterRaw}'.`,
+          code: "UNKNOWN_CITY_SLUG",
+          valid_params: validParams,
+          valid_slugs_sample: CITIES.slice(0, 10).map((c) => c.slug),
           did_you_mean: sug,
           retry_url: `${origin}/api/v1/query?city=${encodeURIComponent(sug[0] ?? "san-francisco")}`,
+          example_url: `${origin}/api/v1/query?city=san-francisco`,
+          hint: "Use a canonical city slug from did_you_mean, or resolve any US street address via /api/v1/address?q=...",
         },
         400,
         "no-store"
@@ -2119,8 +2198,12 @@ export async function handleCodesRequest(
         return jsonResponse(
           {
             error: "Parameter 'fields' must contain between 1 and 20 comma-separated field names.",
+            code: "INVALID_FIELDS_COUNT",
+            valid_params: validParams,
             valid_fields: allowedList,
             retry_url: `${origin}/api/v1/query?fields=slug,city,state,ibc_edition`,
+            example_url: `${origin}/api/v1/query?fields=slug,city,state,ibc_edition`,
+            hint: "Pass 1 to 20 comma-separated field names from valid_fields.",
           },
           400,
           "no-store"
@@ -2131,10 +2214,14 @@ export async function handleCodesRequest(
         return jsonResponse(
           {
             error: `Invalid field(s) requested: ${invalid.join(", ")}`,
+            code: "INVALID_FIELD_NAME",
             invalid_fields: invalid,
+            valid_params: validParams,
             valid_fields: allowedList,
             did_you_mean: Object.fromEntries(invalid.map((f) => [f, suggestParam(f, allowedList)])),
             retry_url: `${origin}/api/v1/query?fields=slug,city,state`,
+            example_url: `${origin}/api/v1/query?fields=slug,city,state,ibc_edition`,
+            hint: "Select only allowlisted field names from valid_fields.",
           },
           400,
           "no-store"
@@ -2190,18 +2277,35 @@ export async function handleCodesRequest(
         )
       : baseCities;
 
-    return jsonResponse({
-      count_cities: matchedCities.length,
-      count_states: matchedStates.length,
-      verified_at: VERIFIED_AT,
-      cities: outCities,
-      states: matchedStates,
-    });
+    return jsonResponse(
+      {
+        count_cities: matchedCities.length,
+        count_states: matchedStates.length,
+        verified_at: VERIFIED_AT,
+        cities: outCities,
+        states: matchedStates,
+      },
+      200,
+      CACHE_CONTROL_PUBLIC
+    );
   }
 
   if (cleanPath === "/api/v1/solve") {
+    const solveExampleUrl = `${origin}/api/v1/solve?city=san-francisco&project_type=residential_solar&format=compact`;
     if (request.method !== "GET" && request.method !== "HEAD") {
-      return jsonResponse({ error: "Method not allowed. Use GET." }, 405, "no-store");
+      return jsonResponse(
+        {
+          error: "Method not allowed. Use GET.",
+          code: "METHOD_NOT_ALLOWED",
+          allowed_methods: ["GET", "HEAD"],
+          valid_params: ["city", "state", "project_type", "fields", "format"],
+          example_url: solveExampleUrl,
+          hint: "Send HTTP GET or HEAD to /api/v1/solve with city or state and project_type parameters.",
+        },
+        405,
+        "no-store",
+        { Allow: "GET, HEAD" }
+      );
     }
     const validParams = ["city", "state", "project_type", "fields", "format"];
     const validSet = new Set(validParams);
@@ -2239,11 +2343,14 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: `Unrecognized query parameter(s): ${unknownKeys.join(", ")}. Unknown filter parameters are rejected instead of silently ignored.`,
+          code: "UNKNOWN_QUERY_PARAM",
           unknown_params: unknownKeys,
           did_you_mean: didYouMean,
           valid_params: validParams,
           accepted_aliases: CODES_SOLVE_PARAM_ALIASES,
           retry_url: `${origin}/api/v1/solve?${retry.toString()}`,
+          example_url: solveExampleUrl,
+          hint: `Use only supported keys from valid_params (${validParams.join(", ")}).`,
         },
         400,
         "no-store"
@@ -2262,9 +2369,13 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: `Invalid format '${rawFormat}'.`,
+          code: "INVALID_FORMAT",
+          valid_params: validParams,
           allowed_values: ["full", "compact"],
           did_you_mean: suggestParam(rawFormat, ["full", "compact"]),
           retry_url: `${origin}/api/v1/solve?city=${encodeURIComponent(cityParam || "san-francisco")}&project_type=${mappedPt || "residential_solar"}&format=compact`,
+          example_url: solveExampleUrl,
+          hint: "Pass ?format=full or ?format=compact.",
         },
         400,
         "no-store"
@@ -2275,9 +2386,13 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: `Invalid project_type '${rawPtInput}'.`,
+          code: "INVALID_PROJECT_TYPE",
+          valid_params: validParams,
           valid_project_types: PROJECT_TYPES,
           did_you_mean: suggestParam(rawPtInput, PROJECT_TYPES),
           retry_url: `${origin}/api/v1/solve?city=${encodeURIComponent(cityParam || "san-francisco")}&project_type=residential_solar`,
+          example_url: solveExampleUrl,
+          hint: `Use one of valid_project_types: ${PROJECT_TYPES.join(", ")}.`,
         },
         400,
         "no-store"
@@ -2298,9 +2413,13 @@ export async function handleCodesRequest(
             : stateParam
               ? `Unknown state '${stateParam}'.`
               : "Provide a 'city' or 'state' query parameter.",
+          code: cityParam ? "UNKNOWN_CITY_SLUG" : stateParam ? "UNKNOWN_STATE_CODE" : "MISSING_JURISDICTION",
           did_you_mean: suggestions,
           valid_params: validParams,
+          valid_slugs_sample: CITIES.slice(0, 10).map((c) => c.slug),
           retry_url: `${origin}/api/v1/solve?${cityParam ? `city=${first}` : `state=${first}`}&project_type=${projectType}`,
+          example_url: solveExampleUrl,
+          hint: "Pass a curated city slug (?city=san-francisco), a 2-letter US state (?state=CA), or resolve any US street address via /api/v1/address?q=...",
         },
         400,
         "no-store"
@@ -2360,21 +2479,34 @@ export async function handleCodesRequest(
           "no-store"
         );
       }
-      return jsonResponse(pickAllowedFields(payload, Array.from(new Set(tokens)), allowedSet));
+      return jsonResponse(
+        pickAllowedFields(payload, Array.from(new Set(tokens)), allowedSet),
+        200,
+        CACHE_CONTROL_PUBLIC
+      );
     }
 
-    return jsonResponse(payload);
+    return jsonResponse(payload, 200, CACHE_CONTROL_PUBLIC);
   }
 
   if (cleanPath === "/api/v1/compare") {
+    const sampleCities = CITIES.slice(0, 10).map((c) => c.slug);
+    const compareExampleUrl = `${origin}/api/v1/compare`;
     if (request.method !== "POST") {
       return jsonResponse(
         {
           error: "Method not allowed. Use POST with JSON body { \"cities\": [\"san-francisco\", \"miami-dade\"] }.",
-          retry_url: `${origin}/api/v1/compare`,
+          code: "METHOD_NOT_ALLOWED",
+          allowed_methods: ["POST"],
+          valid_params: ["cities"],
+          valid_slugs_sample: sampleCities,
+          retry_url: compareExampleUrl,
+          example_url: compareExampleUrl,
+          hint: 'Send HTTP POST with Content-Type: application/json and body {"cities": ["san-francisco", "miami-dade"]}.',
         },
         405,
-        "no-store"
+        "no-store",
+        { Allow: "POST" }
       );
     }
     const parsed = await readBoundedJson(request, 16384);
@@ -2385,8 +2517,13 @@ export async function handleCodesRequest(
             parsed.reason === "too_large"
               ? "Request body exceeds 16 KB maximum size."
               : 'Malformed JSON body. Expected {"cities": ["san-francisco", "miami-dade"]}.',
+          code: parsed.reason === "too_large" ? "PAYLOAD_TOO_LARGE" : "INVALID_REQUEST_BODY",
+          valid_params: ["cities"],
+          valid_slugs_sample: sampleCities,
           did_you_mean: ["san-francisco", "miami-dade"],
-          retry_url: `${origin}/api/v1/compare`,
+          retry_url: compareExampleUrl,
+          example_url: compareExampleUrl,
+          hint: 'Send valid JSON with Content-Type: application/json matching {"cities": ["san-francisco", "miami-dade"]}.',
         },
         400,
         "no-store"
@@ -2397,8 +2534,13 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: 'Expected JSON object with "cities" array of 2 to 5 valid city slugs.',
+          code: "INVALID_REQUEST_BODY",
+          valid_params: ["cities"],
+          valid_slugs_sample: sampleCities,
           did_you_mean: ["san-francisco", "miami-dade"],
-          retry_url: `${origin}/api/v1/compare`,
+          retry_url: compareExampleUrl,
+          example_url: compareExampleUrl,
+          hint: 'Include a top-level "cities" array with 2 to 5 canonical slugs from valid_slugs_sample.',
         },
         400,
         "no-store"
@@ -2413,8 +2555,13 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: '"cities" must be an array of 2 to 5 string city slugs (max 100 chars each).',
+          code: "INVALID_REQUEST_BODY",
+          valid_params: ["cities"],
+          valid_slugs_sample: sampleCities,
           did_you_mean: ["san-francisco", "miami-dade"],
-          retry_url: `${origin}/api/v1/compare`,
+          retry_url: compareExampleUrl,
+          example_url: compareExampleUrl,
+          hint: 'Pass 2 to 5 string city slugs, e.g. {"cities": ["san-francisco", "miami-dade"]}.',
         },
         400,
         "no-store"
@@ -2439,9 +2586,14 @@ export async function handleCodesRequest(
       return jsonResponse(
         {
           error: "Provide an array of 2 to 5 unique valid city slugs in 'cities'.",
+          code: unknown.length > 0 ? "UNKNOWN_CITY_SLUG" : "INVALID_CITY_COUNT",
           unknown,
+          valid_params: ["cities"],
+          valid_slugs_sample: sampleCities,
           did_you_mean: suggestions,
-          retry_url: `${origin}/api/v1/compare`,
+          retry_url: compareExampleUrl,
+          example_url: compareExampleUrl,
+          hint: 'Send 2 to 5 unique city slugs from did_you_mean or valid_slugs_sample.',
         },
         400,
         "no-store"
@@ -2461,8 +2613,9 @@ export async function handleCodesRequest(
   }
 
   // --- Editorial & Data Routes ---
+  const mdCache = isMdExt ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED;
   if (cleanPath === "/") {
-    if (isMdExt || wantsMarkdown(request)) return mdResponse(renderHomeMarkdown(origin));
+    if (isMdExt || wantsMarkdown(request)) return mdResponse(renderHomeMarkdown(origin), 200, mdCache);
     if (wantsJson(request)) {
       return jsonResponse({
         metadata: DATA.metadata,
@@ -2479,7 +2632,7 @@ export async function handleCodesRequest(
     const rawSlug = cleanPath.slice("/city/".length);
     const city = resolveCity(rawSlug);
     if (!city) return notFoundResponse(pathname, false, origin);
-    if (isMdExt || wantsMarkdown(request)) return mdResponse(renderCityMarkdown(city, origin));
+    if (isMdExt || wantsMarkdown(request)) return mdResponse(renderCityMarkdown(city, origin), 200, mdCache);
     if (wantsJson(request)) return jsonResponse(city);
     return htmlResponse(renderCityPage(city, origin));
   }
@@ -2488,7 +2641,7 @@ export async function handleCodesRequest(
     const rawState = cleanPath.slice("/state/".length);
     const hit = resolveState(rawState);
     if (!hit) return notFoundResponse(pathname, false, origin);
-    if (isMdExt || wantsMarkdown(request)) return mdResponse(renderStateMarkdown(hit.abbr, hit.record, origin));
+    if (isMdExt || wantsMarkdown(request)) return mdResponse(renderStateMarkdown(hit.abbr, hit.record, origin), 200, mdCache);
     if (wantsJson(request)) {
       return jsonResponse({
         state: hit.abbr,
@@ -2503,7 +2656,9 @@ export async function handleCodesRequest(
   if (cleanPath === "/solver") {
     if (isMdExt || wantsMarkdown(request)) {
       return mdResponse(
-        `# SpecVerify Building Code & Permit Solver\n\nUse \`GET ${origin}/api/v1/solve?city=san-francisco&project_type=residential_solar&format=compact\` or visit ${origin}/solver.\n\nSupported project types: ${PROJECT_TYPES.join(", ")}.\n`
+        `# SpecVerify Building Code & Permit Solver\n\nUse \`GET ${origin}/api/v1/solve?city=san-francisco&project_type=residential_solar&format=compact\` or visit ${origin}/solver.\n\nSupported project types: ${PROJECT_TYPES.join(", ")}.\n`,
+        200,
+        mdCache
       );
     }
     return htmlResponse(renderSolverPage(url, origin));
@@ -2512,7 +2667,9 @@ export async function handleCodesRequest(
   if (cleanPath === "/compare") {
     if (isMdExt || wantsMarkdown(request)) {
       return mdResponse(
-        `# SpecVerify City Code Comparison\n\nUse \`POST ${origin}/api/v1/compare\` with JSON body \`{"cities":["san-francisco","chicago","miami-dade"]}\` or visit ${origin}/compare.\n`
+        `# SpecVerify City Code Comparison\n\nUse \`POST ${origin}/api/v1/compare\` with JSON body \`{"cities":["san-francisco","chicago","miami-dade"]}\` or visit ${origin}/compare.\n`,
+        200,
+        mdCache
       );
     }
     return htmlResponse(renderComparePage(url, origin));
@@ -2525,10 +2682,10 @@ export async function handleCodesRequest(
   if (cleanPath === "/about" || cleanPath === "/privacy" || cleanPath === "/terms" || cleanPath === "/contact") {
     const slug = cleanPath.slice(1) as "about" | "privacy" | "terms" | "contact";
     if (isMdExt || wantsMarkdown(request)) {
-      return mdResponse(`# ${slug.toUpperCase()} — SpecVerify Building Codes\n\nSee ${origin}/${slug}\n`);
+      return mdResponse(`# ${slug.toUpperCase()} — SpecVerify Building Codes\n\nSee ${origin}/${slug}\n`, 200, mdCache);
     }
     return htmlResponse(renderStaticPage(slug, origin));
   }
 
-  return notFoundResponse(pathname, pathname.startsWith("/api/"), origin);
+  return notFoundResponse(pathname, pathname.startsWith("/api/") || wantsJson(request), origin);
 }

@@ -1,7 +1,8 @@
 import { CACHE_CONTROL_PUBLIC, securityHeaders } from "./security";
-import { getHubSitemapPaths, SPECVERIFY_ORACLES } from "./hub";
-import { getFipsSitemapPaths } from "./fips";
-import { getCodesSitemapPaths } from "./codes";
+import { buildHubLlmsFullTxt, getHubSitemapPaths, SPECVERIFY_ORACLES } from "./hub";
+import { buildFipsLlmsFullTxt, FIPS_META, getFipsSitemapPaths } from "./fips";
+import { buildCodesLlmsFullTxt, getCodesSitemapPaths } from "./codes";
+import { getServerInfo, getToolsForHost } from "./mcp";
 
 export type HostKind = "hub" | "fips" | "codes";
 
@@ -41,6 +42,8 @@ const ALLOWED_AI_AND_SEARCH_BOTS = [
 ] as const;
 
 const LASTMOD_DATE = "2026-12-23";
+const LEGAL_DISCLAIMER =
+  "Informational reference only; not legal, regulatory, cryptographic certification, architectural, or engineering advice. Always confirm final requirements directly with the relevant vendor, Authority Having Jurisdiction (AHJ), or qualified counsel.";
 
 export function resolveOrigin(hostKind: HostKind, env: Env): string {
   if (hostKind === "fips") return (env.FIPS_ORIGIN || DEFAULT_ORIGINS.fips).replace(/\/+$/, "");
@@ -81,6 +84,9 @@ export function buildLlmsTxt(hostKind: HostKind, env: Env): string {
 - Canonical Compliance Trap Guides: ${origin}/traps
 - Public Ed25519 JWKS: ${origin}/.well-known/specverify-jwks.json
 - Zero-Auth Streamable HTTP MCP: POST ${origin}/mcp
+- MCP Discovery Manifest: ${origin}/.well-known/mcp.json
+- A2A Agent Card: ${origin}/.well-known/agent-card.json
+- Complete Corpus Markdown: ${origin}/llms-full.txt
 - OpenAPI 3.1 Specification: ${origin}/openapi.json
 - XML Sitemap: ${origin}/sitemap.xml
 
@@ -113,6 +119,9 @@ export function buildLlmsTxt(hostKind: HostKind, env: Env): string {
 - Canonical Building-Code Trap Guides: ${origin}/traps
 - Public Ed25519 JWKS: ${origin}/.well-known/specverify-jwks.json
 - Zero-Auth Streamable HTTP MCP: POST ${origin}/mcp
+- MCP Discovery Manifest: ${origin}/.well-known/mcp.json
+- A2A Agent Card: ${origin}/.well-known/agent-card.json
+- Complete Corpus Markdown: ${origin}/llms-full.txt
 - OpenAPI 3.1 Specification: ${origin}/openapi.json
 - XML Sitemap: ${origin}/sitemap.xml
 
@@ -146,14 +155,181 @@ ${oracleLines}
 
 ## Machine & MCP Endpoints
 - Combined MCP Server (FIPS + Building Codes + Address Lookup + Changelog): POST ${origin}/mcp
+- MCP Discovery Manifest: ${origin}/.well-known/mcp.json
+- A2A Agent Card: ${origin}/.well-known/agent-card.json
+- Complete Hub Corpus Markdown: ${origin}/llms-full.txt
 - Stateless Ed25519 Compliance Receipt Verifier: ${origin}/verify
 - Public Ed25519 Verification Key (JWKS): ${origin}/.well-known/specverify-jwks.json
 - MCP Integration Documentation: ${origin}/mcp-docs.md
 - Hub OpenAPI 3.1 Specification: ${origin}/openapi.json
 - Hub Sitemap: ${origin}/sitemap.xml
-- FIPS Sub-Index Directory: https://fips.specverify.dev/llms.txt
-- Building Codes Sub-Index Directory: https://codes.specverify.dev/llms.txt
+- FIPS Sub-Index Directory: https://fips.specverify.dev/llms.txt (full corpus: https://fips.specverify.dev/llms-full.txt)
+- Building Codes Sub-Index Directory: https://codes.specverify.dev/llms.txt (full corpus: https://codes.specverify.dev/llms-full.txt)
 `;
+}
+
+export function buildLlmsFullTxt(hostKind: HostKind, env: Env): string {
+  const origin = resolveOrigin(hostKind, env);
+  if (hostKind === "fips") return buildFipsLlmsFullTxt(origin);
+  if (hostKind === "codes") return buildCodesLlmsFullTxt(origin);
+  return buildHubLlmsFullTxt(origin);
+}
+
+export function buildWellKnownAgentCardJson(
+  hostKind: HostKind,
+  env: Env
+): Record<string, unknown> {
+  const origin = resolveOrigin(hostKind, env);
+  const { tools } = getToolsForHost(hostKind);
+
+  const metaByHost: Record<
+    HostKind,
+    { name: string; description: string; tags: string[] }
+  > = {
+    fips: {
+      name: "SpecVerify FIPS & SaaS Compliance Index",
+      description: `Primary-source Enterprise SaaS & Cryptography Compliance Index covering ${FIPS_META.fedramp_total} official FedRAMP Marketplace products, ${FIPS_META.vendor_count} curated SaaS/AI vendors, GovRAMP status, NIST CMVP FIPS 140-3 validation post-Sept-21-2026 FIPS 140-2 Historical move, and HIPAA BAA plan-tier requirements.`,
+      tags: ["fedramp", "fips-140-3", "govramp", "hipaa-baa", "open-data"],
+    },
+    codes: {
+      name: "SpecVerify Municipal Building Codes & AHJ Index",
+      description:
+        "Primary-source US Municipal Building Code Adoption, Authority Having Jurisdiction (AHJ), 30,467 FEMA BCAT street-address resolver, 50-state + DC baselines, local amendment traps, and NREL SolarAPP+ eligibility index.",
+      tags: ["building-codes", "ibc", "nec", "solarapp", "fema-bcat", "open-data"],
+    },
+    hub: {
+      name: "SpecVerify Media",
+      description: `Independent publisher of ${SPECVERIFY_ORACLES.length} primary-source regulatory and standards reference indexes with combined zero-auth Streamable HTTP MCP and stateless Ed25519 compliance attestation verification.`,
+      tags: ["specverify", "fedramp", "fips-140-3", "building-codes", "open-data"],
+    },
+  };
+
+  const meta = metaByHost[hostKind];
+  return {
+    protocolVersion: "0.3.0",
+    name: meta.name,
+    description: meta.description,
+    url: origin,
+    version: "1.0.0",
+    license: "https://creativecommons.org/licenses/by/4.0/",
+    provider: {
+      organization: "SpecVerify Media",
+      url: resolveOrigin("hub", env),
+    },
+    documentationUrl: `${origin}/llms.txt`,
+    openapiUrl: `${origin}/openapi.json`,
+    llmsTxtUrl: `${origin}/llms.txt`,
+    llmsFullTxtUrl: `${origin}/llms-full.txt`,
+    mcpManifestUrl: `${origin}/.well-known/mcp.json`,
+    mcpEndpointUrl: `${origin}/mcp`,
+    jwksUrl: `${origin}/.well-known/specverify-jwks.json`,
+    capabilities: {
+      streaming: false,
+      pushNotifications: false,
+      stateTransitionHistory: false,
+    },
+    defaultInputModes: ["application/json", "text/plain"],
+    defaultOutputModes: ["application/json", "text/markdown", "text/html"],
+    authentication: {
+      schemes: [],
+      credentials: null,
+    },
+    publicReadAccess: true,
+    skills: tools.map((t) => ({
+      id: t.name,
+      name: t.name,
+      description: t.description,
+      tags: meta.tags,
+      inputModes: ["application/json", "text/plain"],
+      outputModes: ["application/json", "text/markdown"],
+    })),
+    disclaimer: LEGAL_DISCLAIMER,
+  };
+}
+
+export function buildWellKnownMcpJson(
+  hostKind: HostKind,
+  env: Env
+): Record<string, unknown> {
+  const origin = resolveOrigin(hostKind, env);
+  const serverInfo = getServerInfo(hostKind);
+  const { tools } = getToolsForHost(hostKind);
+
+  const hostConfig: Record<
+    HostKind,
+    { displayName: string; description: string; endpoints: Record<string, string> }
+  > = {
+    fips: {
+      displayName: "SpecVerify FIPS & SaaS Compliance Index — Hosted Streamable HTTP MCP Server",
+      description: `Hosted Streamable HTTP Model Context Protocol (MCP) server and zero-auth read-only REST API for ${FIPS_META.fedramp_total} FedRAMP Marketplace products, ${FIPS_META.vendor_count} curated SaaS/AI vendors, NIST CMVP FIPS 140-3, GovRAMP, and HIPAA BAA requirements.`,
+      endpoints: {
+        mcp: `${origin}/mcp`,
+        query: `${origin}/api/v1/query`,
+        solve: `${origin}/api/v1/solve`,
+        compare: `${origin}/api/v1/compare`,
+        diff: `${origin}/api/v1/diff`,
+        jwks: `${origin}/.well-known/specverify-jwks.json`,
+        openapi: `${origin}/openapi.json`,
+        llms_txt: `${origin}/llms.txt`,
+        llms_full_txt: `${origin}/llms-full.txt`,
+        agent_card: `${origin}/.well-known/agent-card.json`,
+      },
+    },
+    codes: {
+      displayName: "SpecVerify Municipal Building Codes & AHJ Index — Hosted Streamable HTTP MCP Server",
+      description:
+        "Hosted Streamable HTTP Model Context Protocol (MCP) server and zero-auth read-only REST API for US municipal building codes (IBC/IRC/IECC/ASHRAE 90.1/NEC), 30,467 FEMA BCAT street-address resolution, 50-state baselines, and NREL SolarAPP+ eligibility.",
+      endpoints: {
+        mcp: `${origin}/mcp`,
+        address: `${origin}/api/v1/address`,
+        query: `${origin}/api/v1/query`,
+        solve: `${origin}/api/v1/solve`,
+        compare: `${origin}/api/v1/compare`,
+        jwks: `${origin}/.well-known/specverify-jwks.json`,
+        openapi: `${origin}/openapi.json`,
+        llms_txt: `${origin}/llms.txt`,
+        llms_full_txt: `${origin}/llms-full.txt`,
+        agent_card: `${origin}/.well-known/agent-card.json`,
+      },
+    },
+    hub: {
+      displayName: "SpecVerify Media Hub — Combined Hosted Streamable HTTP MCP Server",
+      description:
+        "Combined zero-auth Streamable HTTP Model Context Protocol (MCP) server exposing SpecVerify's FIPS/FedRAMP compliance tools, US building code & nationwide street-address resolution tools, and FedRAMP changelog diff ledger.",
+      endpoints: {
+        mcp: `${origin}/mcp`,
+        verify: `${origin}/verify`,
+        jwks: `${origin}/.well-known/specverify-jwks.json`,
+        openapi: `${origin}/openapi.json`,
+        llms_txt: `${origin}/llms.txt`,
+        llms_full_txt: `${origin}/llms-full.txt`,
+        agent_card: `${origin}/.well-known/agent-card.json`,
+      },
+    },
+  };
+
+  const cfg = hostConfig[hostKind];
+  return {
+    schema_version: "1.0",
+    name: serverInfo.name,
+    display_name: cfg.displayName,
+    description: cfg.description,
+    publisher: "SpecVerify Media",
+    homepage: origin,
+    transport: "streamable-http",
+    endpoint: `${origin}/mcp`,
+    authentication: {
+      type: "none",
+      public_read_access: true,
+    },
+    endpoints: cfg.endpoints,
+    tools: tools.map((t) => ({
+      name: t.name,
+      description: t.description,
+      inputSchema: t.inputSchema,
+    })),
+    disclaimer: LEGAL_DISCLAIMER,
+  };
 }
 
 export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, unknown> {
@@ -322,6 +498,27 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
             responses: { "200": { description: "JSON Web Key Set (OKP Ed25519)" } },
           },
         },
+        "/.well-known/mcp.json": {
+          get: {
+            operationId: "getMcpManifestFips",
+            summary: "Zero-auth Streamable HTTP MCP discovery manifest",
+            responses: { "200": { description: "MCP manifest JSON" } },
+          },
+        },
+        "/.well-known/agent-card.json": {
+          get: {
+            operationId: "getAgentCardFips",
+            summary: "A2A Agent Card discovery document (v0.3.0)",
+            responses: { "200": { description: "Agent Card JSON" } },
+          },
+        },
+        "/llms-full.txt": {
+          get: {
+            operationId: "getLlmsFullTxtFips",
+            summary: "Complete verified FIPS & SaaS compliance corpus in plain Markdown",
+            responses: { "200": { description: "Full corpus Markdown" } },
+          },
+        },
         "/mcp": mcpPathItem,
       },
     };
@@ -448,6 +645,27 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
             responses: { "200": { description: "JSON Web Key Set (OKP Ed25519)" } },
           },
         },
+        "/.well-known/mcp.json": {
+          get: {
+            operationId: "getMcpManifestCodes",
+            summary: "Zero-auth Streamable HTTP MCP discovery manifest",
+            responses: { "200": { description: "MCP manifest JSON" } },
+          },
+        },
+        "/.well-known/agent-card.json": {
+          get: {
+            operationId: "getAgentCardCodes",
+            summary: "A2A Agent Card discovery document (v0.3.0)",
+            responses: { "200": { description: "Agent Card JSON" } },
+          },
+        },
+        "/llms-full.txt": {
+          get: {
+            operationId: "getLlmsFullTxtCodes",
+            summary: "Complete verified US municipal building codes & 50-state baseline corpus in plain Markdown",
+            responses: { "200": { description: "Full corpus Markdown" } },
+          },
+        },
         "/mcp": mcpPathItem,
       },
     };
@@ -491,6 +709,27 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
           operationId: "getSpecVerifyJwksHub",
           summary: "Public RFC 8037 Ed25519 JSON Web Key Set for offline verification",
           responses: { "200": { description: "Public Ed25519 JWKS" } },
+        },
+      },
+      "/.well-known/mcp.json": {
+        get: {
+          operationId: "getMcpManifestHub",
+          summary: "Zero-auth combined Streamable HTTP MCP discovery manifest",
+          responses: { "200": { description: "MCP manifest JSON" } },
+        },
+      },
+      "/.well-known/agent-card.json": {
+        get: {
+          operationId: "getAgentCardHub",
+          summary: "A2A Agent Card discovery document (v0.3.0)",
+          responses: { "200": { description: "Agent Card JSON" } },
+        },
+      },
+      "/llms-full.txt": {
+        get: {
+          operationId: "getLlmsFullTxtHub",
+          summary: "Complete SpecVerify Media Hub corpus in plain Markdown",
+          responses: { "200": { description: "Full corpus Markdown" } },
         },
       },
       "/": {
@@ -564,6 +803,9 @@ export function handleDiscoveryRequest(
   if (
     pathname !== "/robots.txt" &&
     pathname !== "/llms.txt" &&
+    pathname !== "/llms-full.txt" &&
+    pathname !== "/.well-known/mcp.json" &&
+    pathname !== "/.well-known/agent-card.json" &&
     pathname !== "/openapi.json" &&
     pathname !== "/sitemap.xml" &&
     pathname !== `/${indexNowKey}.txt`
@@ -572,10 +814,24 @@ export function handleDiscoveryRequest(
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response("Method Not Allowed", {
-      status: 405,
-      headers: securityHeaders("text/plain; charset=utf-8", "no-store"),
-    });
+    const origin = resolveOrigin(hostKind, env);
+    const headers = securityHeaders("application/json; charset=utf-8", "no-store");
+    headers.set("Allow", "GET, HEAD");
+    headers.set("Access-Control-Allow-Origin", "*");
+    return new Response(
+      JSON.stringify(
+        {
+          error: `Method ${request.method} not allowed on ${pathname}. Use GET or HEAD.`,
+          code: "METHOD_NOT_ALLOWED",
+          allowed_methods: ["GET", "HEAD"],
+          example_url: `${origin}${pathname}`,
+          hint: "Discovery manifests and corpus files are read-only; send HTTP GET or HEAD.",
+        },
+        null,
+        2
+      ),
+      { status: 405, headers }
+    );
   }
 
   if (pathname === "/robots.txt") {
@@ -589,6 +845,31 @@ export function handleDiscoveryRequest(
     return new Response(buildLlmsTxt(hostKind, env), {
       status: 200,
       headers: securityHeaders("text/plain; charset=utf-8", CACHE_CONTROL_PUBLIC),
+    });
+  }
+
+  if (pathname === "/llms-full.txt") {
+    return new Response(buildLlmsFullTxt(hostKind, env), {
+      status: 200,
+      headers: securityHeaders("text/markdown; charset=utf-8", CACHE_CONTROL_PUBLIC),
+    });
+  }
+
+  if (pathname === "/.well-known/mcp.json") {
+    const headers = securityHeaders("application/json; charset=utf-8", CACHE_CONTROL_PUBLIC);
+    headers.set("Access-Control-Allow-Origin", "*");
+    return new Response(JSON.stringify(buildWellKnownMcpJson(hostKind, env), null, 2), {
+      status: 200,
+      headers,
+    });
+  }
+
+  if (pathname === "/.well-known/agent-card.json") {
+    const headers = securityHeaders("application/json; charset=utf-8", CACHE_CONTROL_PUBLIC);
+    headers.set("Access-Control-Allow-Origin", "*");
+    return new Response(JSON.stringify(buildWellKnownAgentCardJson(hostKind, env), null, 2), {
+      status: 200,
+      headers,
     });
   }
 

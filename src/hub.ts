@@ -1,4 +1,4 @@
-import { CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
+import { CACHE_CONTROL_NEGOTIATED, CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
 import type { Env } from "./discovery";
 
 export interface OracleProperty {
@@ -582,7 +582,7 @@ function renderStaticPage(
       title: "Privacy Policy — SpecVerify Media",
       description: "Privacy practices for SpecVerify Media properties, API endpoints, and MCP servers.",
       heading: "Privacy Policy",
-      md: `# Privacy Policy — SpecVerify Media\n\nEffective Date: ${VERIFIED_AT}\n\n- SpecVerify public reference pages run with zero client-side JavaScript and set no advertising or cross-site tracking cookies.\n- Standard Cloudflare edge operational telemetry (HTTP status, path, user-agent class, latency) is used exclusively to maintain reliability and prevent abuse.\n- Optional early-access dossier interest submissions record only the parameters submitted to measure product demand.\n- Questions: privacy@specverify.dev\n`,
+      md: `# Privacy Policy — SpecVerify Media\n\nEffective Date: ${VERIFIED_AT}\n\n- SpecVerify public reference pages run with zero client-side JavaScript and set no advertising or cross-site tracking cookies.\n- Standard Cloudflare edge operational telemetry (HTTP status, path, user-agent class, latency) is used exclusively to maintain reliability and prevent abuse.\n- Optional early-access dossier interest submissions record only the parameters submitted to measure product demand.\n- Questions: editorial@specverify.dev\n`,
       html: `
         <h1>Privacy Policy</h1>
         <div class="panel">
@@ -592,7 +592,7 @@ function renderStaticPage(
             <li><strong>No third-party ad trackers or cookies:</strong> Our reference pages ship zero client-side JavaScript and do not deploy advertising pixels or cross-site cookies.</li>
             <li><strong>Operational telemetry:</strong> Edge request metadata (requested path, HTTP status, user-agent category, and latency) is processed via Cloudflare Workers Observability strictly for uptime monitoring, rate-abuse prevention, and aggregate usage analytics.</li>
             <li><strong>No sale of personal data:</strong> SpecVerify Media does not sell personal information to third parties.</li>
-            <li><strong>Contact:</strong> Reach us at <a href="mailto:privacy@specverify.dev">privacy@specverify.dev</a> for privacy inquiries.</li>
+            <li><strong>Contact:</strong> Reach us at <a href="mailto:editorial@specverify.dev">editorial@specverify.dev</a> for privacy inquiries.</li>
           </ul>
         </div>
       `,
@@ -618,15 +618,13 @@ function renderStaticPage(
       title: "Contact — SpecVerify Media",
       description: "Submit data corrections, primary-source updates, or editorial inquiries to SpecVerify Media.",
       heading: "Contact SpecVerify Media",
-      md: `# Contact SpecVerify Media\n\n- General & Data Corrections: editorial@specverify.dev\n- Security & Vulnerability Disclosure: security@specverify.dev\n- Privacy Inquiries: privacy@specverify.dev\n\nWhen reporting a compliance or building-code update, please include the primary-source URL (e.g. NIST CMVP certificate number, FedRAMP package ID, or municipal ordinance link) so our team can verify and update the index promptly.\n`,
+      md: `# Contact SpecVerify Media\n\n- Data Corrections, Editorial, Security & Privacy: editorial@specverify.dev\n\nWhen reporting a compliance or building-code update, please include the primary-source URL (e.g. NIST CMVP certificate number, FedRAMP package ID, or municipal ordinance link) so our team can verify and update the index promptly.\n`,
       html: `
         <h1>Contact SpecVerify Media</h1>
         <div class="panel">
           <p>Spotted an updated municipal code adoption, a newly validated NIST FIPS 140-3 module, or a FedRAMP status change? We prioritize primary-source corrections.</p>
           <ul>
-            <li><strong>Data Corrections &amp; Editorial:</strong> <a href="mailto:editorial@specverify.dev">editorial@specverify.dev</a></li>
-            <li><strong>Security &amp; Abuse:</strong> <a href="mailto:security@specverify.dev">security@specverify.dev</a></li>
-            <li><strong>Privacy:</strong> <a href="mailto:privacy@specverify.dev">privacy@specverify.dev</a></li>
+            <li><strong>Data Corrections, Editorial, Security &amp; Privacy:</strong> <a href="mailto:editorial@specverify.dev">editorial@specverify.dev</a></li>
           </ul>
           <p>Please include the authoritative primary-source URL (such as a FedRAMP Package ID, NIST CMVP certificate number, or municipal ordinance link) with any correction request.</p>
         </div>
@@ -646,15 +644,88 @@ function renderStaticPage(
   });
 }
 
-export function handleHubRequest(request: Request, url: URL, env: Env): Response {
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response("Method Not Allowed", {
-      status: 405,
-      headers: securityHeaders("text/plain; charset=utf-8", "no-store"),
-    });
-  }
+export function buildHubLlmsFullTxt(origin: string): string {
+  const oracleSections = SPECVERIFY_ORACLES.map((o) => {
+    const lines = [
+      `## ${o.name} (${o.domain})`,
+      ``,
+      `- **URL:** ${o.url}`,
+      `- **Category:** ${o.category}`,
+      `- **Status:** ${o.status}`,
+      `- **Coverage:** ${o.coverage}`,
+      `- **Summary:** ${o.summary}`,
+      `- **llms.txt:** ${o.machineEndpoints.llms}`,
+    ];
+    if (o.machineEndpoints.openapi) {
+      lines.push(`- **OpenAPI 3.1:** ${o.machineEndpoints.openapi}`);
+    }
+    if (o.machineEndpoints.mcp) {
+      lines.push(`- **Streamable HTTP MCP:** POST ${o.machineEndpoints.mcp}`);
+    }
+    return lines.join("\n");
+  }).join("\n\n---\n\n");
 
-  const origin = env.HUB_ORIGIN || "https://specverify.dev";
+  return [
+    `# SpecVerify Media — Complete Hub Reference Corpus`,
+    ``,
+    `> Verified: ${VERIFIED_AT} | Published Indexes: ${SPECVERIFY_ORACLES.length} | License: CC-BY-4.0`,
+    `> Informational reference only; not legal, regulatory, cryptographic certification, or engineering advice.`,
+    ``,
+    `## Machine Discovery & Cryptographic Verification`,
+    `- **Combined Streamable HTTP MCP Endpoint:** POST ${origin}/mcp`,
+    `- **MCP Discovery Manifest:** ${origin}/.well-known/mcp.json`,
+    `- **A2A Agent Card:** ${origin}/.well-known/agent-card.json`,
+    `- **OpenAPI 3.1 Specification:** ${origin}/openapi.json`,
+    `- **Public Ed25519 JWKS:** ${origin}/.well-known/specverify-jwks.json`,
+    `- **Stateless Receipt Verifier:** ${origin}/verify`,
+    `- **FIPS Complete Corpus:** https://fips.specverify.dev/llms-full.txt`,
+    `- **Building Codes Complete Corpus:** https://codes.specverify.dev/llms-full.txt`,
+    ``,
+    `---`,
+    ``,
+    oracleSections,
+    ``,
+    `---`,
+    ``,
+    renderMcpDocsMarkdown(origin).trim(),
+    ``,
+  ].join("\n");
+}
+
+export function handleHubRequest(request: Request, url: URL, env: Env): Response {
+  const origin = (env.HUB_ORIGIN || "https://specverify.dev").replace(/\/+$/, "");
+
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    const headers = securityHeaders("application/json; charset=utf-8", "no-store");
+    headers.set("Allow", "GET, HEAD");
+    headers.set("Access-Control-Allow-Origin", "*");
+    return new Response(
+      JSON.stringify(
+        {
+          error: `Method ${request.method} not allowed on ${url.pathname}. Use GET or HEAD (or POST /mcp for JSON-RPC).`,
+          code: "METHOD_NOT_ALLOWED",
+          allowed_methods: ["GET", "HEAD"],
+          valid_endpoints: [
+            "/",
+            "/verify",
+            "/mcp-docs",
+            "/mcp",
+            "/.well-known/mcp.json",
+            "/.well-known/agent-card.json",
+            "/.well-known/specverify-jwks.json",
+            "/llms.txt",
+            "/llms-full.txt",
+            "/openapi.json",
+          ],
+          example_url: `${origin}/`,
+          hint: "Use GET or HEAD for hub pages and discovery manifests, or POST /mcp for JSON-RPC 2.0 tool calls.",
+        },
+        null,
+        2
+      ),
+      { status: 405, headers }
+    );
+  }
   const rawPath = url.pathname;
   const asMarkdown = wantsMarkdown(request, rawPath);
   const asJson = wantsJson(request);
@@ -667,8 +738,11 @@ export function handleHubRequest(request: Request, url: URL, env: Env): Response
     normalized = normalized.slice(0, -3) || "/";
   }
 
+  const isMdMirror = rawPath.endsWith(".md");
+  const routeCacheControl = isMdMirror ? CACHE_CONTROL_PUBLIC : CACHE_CONTROL_NEGOTIATED;
+
   if (normalized === "/") {
-    if (asJson && !rawPath.endsWith(".md")) {
+    if (asJson && !isMdMirror) {
       return new Response(
         JSON.stringify(
           {
@@ -683,19 +757,19 @@ export function handleHubRequest(request: Request, url: URL, env: Env): Response
         ),
         {
           status: 200,
-          headers: securityHeaders("application/json; charset=utf-8", CACHE_CONTROL_PUBLIC),
+          headers: securityHeaders("application/json; charset=utf-8", routeCacheControl),
         }
       );
     }
     if (asMarkdown) {
       return new Response(renderHomeMarkdown(origin), {
         status: 200,
-        headers: securityHeaders("text/markdown; charset=utf-8", CACHE_CONTROL_PUBLIC),
+        headers: securityHeaders("text/markdown; charset=utf-8", routeCacheControl),
       });
     }
     return new Response(renderHomeHtml(origin), {
       status: 200,
-      headers: securityHeaders("text/html; charset=utf-8", CACHE_CONTROL_PUBLIC),
+      headers: securityHeaders("text/html; charset=utf-8", routeCacheControl),
     });
   }
 
@@ -703,12 +777,12 @@ export function handleHubRequest(request: Request, url: URL, env: Env): Response
     if (asMarkdown) {
       return new Response(renderMcpDocsMarkdown(origin), {
         status: 200,
-        headers: securityHeaders("text/markdown; charset=utf-8", CACHE_CONTROL_PUBLIC),
+        headers: securityHeaders("text/markdown; charset=utf-8", routeCacheControl),
       });
     }
     return new Response(renderMcpDocsHtml(origin), {
       status: 200,
-      headers: securityHeaders("text/html; charset=utf-8", CACHE_CONTROL_PUBLIC),
+      headers: securityHeaders("text/html; charset=utf-8", routeCacheControl),
     });
   }
 
@@ -723,8 +797,41 @@ export function handleHubRequest(request: Request, url: URL, env: Env): Response
     const contentType = asMarkdown ? "text/markdown; charset=utf-8" : "text/html; charset=utf-8";
     return new Response(body, {
       status: 200,
-      headers: securityHeaders(contentType, CACHE_CONTROL_PUBLIC),
+      headers: securityHeaders(contentType, routeCacheControl),
     });
+  }
+
+  if (asJson || rawPath.startsWith("/api/")) {
+    const headers = securityHeaders("application/json; charset=utf-8", "no-store");
+    headers.set("Access-Control-Allow-Origin", "*");
+    return new Response(
+      JSON.stringify(
+        {
+          error: `No page or endpoint exists at '${rawPath}' on ${origin}.`,
+          code: "NOT_FOUND",
+          path: rawPath,
+          valid_endpoints: [
+            "/",
+            "/verify",
+            "/mcp-docs",
+            "/mcp",
+            "/.well-known/mcp.json",
+            "/.well-known/agent-card.json",
+            "/.well-known/specverify-jwks.json",
+            "/llms.txt",
+            "/llms-full.txt",
+            "/openapi.json",
+          ],
+          did_you_mean: ["/", "/mcp", "/verify", "/.well-known/mcp.json"],
+          retry_url: `${origin}/`,
+          example_url: `${origin}/.well-known/mcp.json`,
+          hint: "Query /mcp (POST JSON-RPC 2.0), GET /.well-known/mcp.json for tools, or visit fips.specverify.dev / codes.specverify.dev for domain REST APIs.",
+        },
+        null,
+        2
+      ),
+      { status: 404, headers }
+    );
   }
 
   const notFoundBody = asMarkdown
