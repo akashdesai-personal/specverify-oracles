@@ -1,0 +1,708 @@
+[
+  {
+    "slug": "aws",
+    "vendor": "Amazon Web Services (AWS)",
+    "category": "Cloud Infrastructure (IaaS/PaaS)",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (GovCloud) / Moderate (US East/West)",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": ["F1603047866", "AGENCYAMAZONEW"],
+    "fips_140_3_status": "validated",
+    "fips_140_2_sunset_risk": false,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: AWS-LC holds active FIPS 140-3 CMVP #5146 (alongside Amazon Linux 2023, KMS, and CloudHSM hardware modules with Level 1 software / Level 3 HSM validation). Risk remains only if workloads fail to route to regional FIPS endpoints or pin legacy FIPS 140-2 AMIs/SDK builds.",
+    "govramp_status": "Authorized (via FedRAMP reciprocity & AWS GovCloud/US East-West inheritance)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Any tier (Basic/Free via AWS Artifact self-serve, no surcharge)",
+    "compliance_traps": [
+      "Standard SDK calls hit non-FIPS endpoints unless you explicitly opt into FIPS endpoints (e.g., kms-fips.us-gov-west-1.amazonaws.com) or AWS_USE_FIPS_ENDPOINT=true.",
+      "AWS US East/West is FedRAMP Moderate; FedRAMP High and ITAR require AWS GovCloud (US) with separate IAM partition (aws-us-gov).",
+      "HIPAA BAA covers only explicitly listed HIPAA-eligible services — sending PHI to a non-eligible preview or regional service breaches the BAA."
+    ],
+    "source_urls": [
+      "https://aws.amazon.com/compliance/fips/",
+      "https://aws.amazon.com/compliance/fedramp/",
+      "https://aws.amazon.com/compliance/hipaa-compliance/",
+      "https://marketplace.fedramp.gov/products/F1603047866",
+      "https://marketplace.fedramp.gov/products/AGENCYAMAZONEW"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "azure",
+    "vendor": "Microsoft Azure",
+    "category": "Cloud Infrastructure (IaaS/PaaS)",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (Commercial & Azure Government)",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": ["F1209051525", "F1603087869", "FR1824057433"],
+    "fips_140_3_status": "validated",
+    "fips_140_2_sunset_risk": false,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Azure Key Vault Managed HSM uses FIPS 140-3 Level 3 validated Marvell LiquidSecurity HSMs, and core Windows/Linux platforms transition through Microsoft SymCrypt. Legacy FIPS 140-2 OS images require migration for new acquisitions.",
+    "govramp_status": "Authorized (via FedRAMP reciprocity & Azure Government NIST 800-53 High boundary)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Any tier (included automatically in Microsoft Product Terms / DPA)",
+    "compliance_traps": [
+      "Azure Commercial is FedRAMP High, but DoD IL4/IL5, ITAR, and CJIS workloads still require Azure Government.",
+      "Operating system FIPS mode must be explicitly enabled on custom Linux/Windows VMs; default images are not locked to FIPS-validated providers.",
+      "Not every preview Azure AI or regional service is inside the HIPAA BAA scope list in Microsoft Product Terms."
+    ],
+    "source_urls": [
+      "https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-fips-140-2",
+      "https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-fedramp",
+      "https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-hipaa-us",
+      "https://marketplace.fedramp.gov/products/F1209051525",
+      "https://marketplace.fedramp.gov/products/F1603087869"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "gcp",
+    "vendor": "Google Cloud Platform (GCP)",
+    "category": "Cloud Infrastructure (IaaS/PaaS)",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (GCP) / 20x Low (Gemini for Government)",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": ["FR1805751477", "F1206081364", "FR2604952026"],
+    "fips_140_3_status": "validated",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Google's BoringCrypto Module (BCM) holds FIPS 140-3 CMVP validations (#4735, #5104, #5244, #5296), and new submissions target FIPS 140-3. Procurement teams must still verify the exact active CMVP certificate for each in-scope GCP service and deploy inside an Assured Workloads folder for FedRAMP/GovRAMP boundaries.",
+    "govramp_status": "Authorized (Google Services listed under GovRAMP / StateRAMP High; requires Assured Workloads folder)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Any tier (self-serve via IAM & Admin > HIPAA Compliance, no surcharge)",
+    "compliance_traps": [
+      "Google Cloud does not sell a physically air-gapped US GovCloud clone; FedRAMP/GovRAMP boundary isolation requires an Assured Workloads folder on commercial US regions.",
+      "CMVP validates individual cryptographic modules (e.g., BoringCrypto #4735/#5104/#5244/#5296), not 'GCP as a monolith' — check service-specific scope before certifying CUI boundaries.",
+      "Gemini for Government holds FedRAMP 20x Low (FR2604952026), distinct from core GCP High (FR1805751477)."
+    ],
+    "source_urls": [
+      "https://cloud.google.com/security/compliance/fips-140-2-validated",
+      "https://cloud.google.com/security/compliance/fedramp",
+      "https://cloud.google.com/security/compliance/hipaa",
+      "https://marketplace.fedramp.gov/products/FR1805751477",
+      "https://marketplace.fedramp.gov/products/FR2604952026"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "cloudflare",
+    "vendor": "Cloudflare",
+    "category": "Edge Security, CDN & Zero Trust",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (Cloudflare for Government - High)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2000863987A"],
+    "fips_140_3_status": "unverified",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Cloudflare supports FIPS-compliant cipher suites, Zero Trust WARP/Tunnel FIPS controls, and Keyless SSL with customer FIPS 140-3 Level 3 HSMs, but public docs do not publish a single blanket CMVP FIPS 140-3 cert covering all edge services. Request Cloudflare's current CMVP attestation matrix for new federal procurements.",
+    "govramp_status": "Fast-Track eligible via FedRAMP High (Cloudflare for Government - High, auth 2026-08-06)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise only (Free, Pro, and Business plans excluded)",
+    "compliance_traps": [
+      "Standard commercial Cloudflare (Free/Pro/Business/standard Enterprise) is NOT FedRAMP High — you must contract Cloudflare for Government.",
+      "HIPAA BAA is Enterprise-only and covers only enumerated products; Workers, AI Gateway, or beta features require explicit BAA addendum verification.",
+      "TLS termination at the edge puts private keys on Cloudflare infrastructure unless Keyless SSL is paired with an external HSM."
+    ],
+    "source_urls": [
+      "https://www.cloudflare.com/trust-hub/compliance-resources/",
+      "https://developers.cloudflare.com/ssl/reference/compliance/",
+      "https://marketplace.fedramp.gov/products/FR2000863987A"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "snowflake",
+    "vendor": "Snowflake",
+    "category": "Cloud Data Platform",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (AWS GovCloud & Azure Gov) / Moderate (AWS US East/West)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2308159208", "FR1809360202A", "FR1809360201"],
+    "fips_140_3_status": "validated",
+    "fips_140_2_sunset_risk": false,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Snowflake FIPS Provider holds active NIST CMVP FIPS 140-3 validation (Certificate #4924). Verify client driver builds (JDBC/ODBC/Python) explicitly enforce FIPS mode.",
+    "govramp_status": "Authorized / Fast-Track eligible via FedRAMP Moderate & High packages",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Business Critical Edition or higher (plus countersigned BAA)",
+    "compliance_traps": [
+      "Standard and Enterprise editions CANNOT store PHI — HIPAA BAA requires upgrading to Business Critical Edition (major cost jump) or VPS.",
+      "FedRAMP High requires AWS GovCloud or Azure Government deployment; AWS US East/West commercial Snowflake is FedRAMP Moderate only.",
+      "Tri-Secret Secure (customer-managed keys) and PrivateLink are gated behind Business Critical+."
+    ],
+    "source_urls": [
+      "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4924",
+      "https://docs.snowflake.com/en/user-guide/security-encryption-manage",
+      "https://www.snowflake.com/en/legal/compliance/",
+      "https://marketplace.fedramp.gov/products/FR2308159208",
+      "https://marketplace.fedramp.gov/products/FR1809360202A"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "databricks",
+    "vendor": "Databricks",
+    "category": "Data & AI Lakehouse",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (AWS GovCloud & Azure Commercial) / Moderate (AWS US East/West)",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": ["FR2324740262", "FR2525247858", "FR1834740315"],
+    "fips_140_3_status": "unverified",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Databricks' Compliance Security Profile enables CIS-hardened images and FIPS 140 validated encryption modules on compute nodes, but confirm exact FIPS 140-3 CMVP certificate numbers per cloud runtime (AWS GovCloud vs Azure Commercial High auth 2026-01-16) for new federal builds.",
+    "govramp_status": "Fast-Track eligible via FedRAMP High & Moderate packages",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enhanced Security & Compliance add-on + Compliance Security Profile + signed BAA",
+    "compliance_traps": [
+      "Standard Databricks workspaces are NOT HIPAA-ready by default — you must enable the paid Compliance Security Profile (Enhanced Security & Compliance add-on).",
+      "Databricks on AWS requires GovCloud for FedRAMP High (FR2324740262); commercial AWS US East/West is Moderate only.",
+      "AI/ML serving features and third-party marketplace connectors may sit outside the HIPAA/FedRAMP boundary."
+    ],
+    "source_urls": [
+      "https://docs.databricks.com/aws/en/security/privacy/compliance-security-profile",
+      "https://www.databricks.com/trust/compliance",
+      "https://marketplace.fedramp.gov/products/FR2324740262",
+      "https://marketplace.fedramp.gov/products/FR2525247858"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "slack",
+    "vendor": "Slack / GovSlack",
+    "category": "Team Collaboration & Messaging",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (GovSlack) / Moderate (Commercial Slack)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2230252267", "FR1823447014"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: GovSlack documentation continues to reference FIPS 140-2 validated encryption inside AWS GovCloud. Verify Salesforce/Slack's updated FIPS 140-3 CMVP certificate roadmap before placing GovSlack into new post-Sept-2026 federal acquisitions.",
+    "govramp_status": "Fast-Track eligible via FedRAMP High (GovSlack) & Moderate (Slack)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise Grid (with HIPAA configuration & signed BAA)",
+    "compliance_traps": [
+      "GovSlack runs on isolated slack-gov.com domains in AWS GovCloud — it cannot use most commercial Slack Marketplace apps or Slack Connect with commercial workspaces.",
+      "Commercial Slack requires Enterprise Grid plus the FedRAMP Support add-on for FedRAMP Moderate.",
+      "Free, Pro, and Business+ Slack plans do NOT offer a HIPAA BAA; even on Enterprise Grid, PHI is prohibited in channel names, display names, and unapproved bots."
+    ],
+    "source_urls": [
+      "https://slack.com/trust/compliance/fedramp",
+      "https://slack.com/trust/compliance/hipaa",
+      "https://marketplace.fedramp.gov/products/FR2230252267",
+      "https://marketplace.fedramp.gov/products/FR1823447014"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "zoom",
+    "vendor": "Zoom / Zoom for Government",
+    "category": "Video Conferencing & UCaaS",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "Moderate (Zoom for Government)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR1825941347A"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Zoom for Government publicly documents FIPS 140-2 validated cryptographic modules for 256-bit AES-GCM media/chat encryption on AWS GovCloud. Verify Zoom's current CMVP FIPS 140-3 transition certificates for new federal RFPs.",
+    "govramp_status": "Authorized (GovRAMP / StateRAMP Moderate & TX-RAMP Level 2)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Zoom for Healthcare / qualifying commercial & Gov plans with executed BAA",
+    "compliance_traps": [
+      "Commercial zoom.us is NOT FedRAMP authorized — you must purchase isolated Zoom for Government (zoomgov.com), operated by U.S. persons.",
+      "Zoom for Government is FedRAMP Moderate (not High) though it holds DoD IL4 ATO-C.",
+      "Third-party Zoom Apps, AI Companion features, and SMS/PSTN handoffs may fall outside HIPAA BAA or FedRAMP boundaries unless explicitly configured."
+    ],
+    "source_urls": [
+      "https://www.zoomgov.com/",
+      "https://www.zoom.com/en/trust/compliance/",
+      "https://marketplace.fedramp.gov/products/FR1825941347A"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "openai",
+    "vendor": "OpenAI (ChatGPT Enterprise & API)",
+    "category": "Foundation AI & LLM Platform",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "20x Moderate (ChatGPT Enterprise & API Platform)",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": ["FR2533155773"],
+    "fips_140_3_status": "unverified",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: OpenAI ChatGPT Enterprise & API Platform achieved FedRAMP 20x Moderate authorization (FR2533155773, auth 2026-01-09), inheriting underlying cloud cryptography, but OpenAI does not publicly list a standalone CMVP FIPS 140-3 certificate for its API gateway. Verify current cryptographic attestation during procurement.",
+    "govramp_status": "Not separately verified on GovRAMP (verify Fast-Track eligibility for 20x Moderate)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "ChatGPT Enterprise (Regulated Workspace / Healthcare) or API with Modified Retention",
+    "compliance_traps": [
+      "FedRAMP 20x Moderate API (FR2533155773) MUST route to https://gov.api.openai.com/v1 — the commercial https://api.openai.com/v1 endpoint is out of scope.",
+      "ChatGPT Free, Plus, Pro, Team, and Business plans DO NOT sign a HIPAA BAA — putting PHI into them is an immediate breach.",
+      "API HIPAA coverage requires explicit Modified/Zero Data Retention (ZDR) configuration and disabling ineligible endpoints/assistants.",
+      "FedRAMP authorization (FR2533155773) is 20x Moderate, NOT FedRAMP High — workloads needing High/IL4+ should route through Azure OpenAI Government."
+    ],
+    "source_urls": [
+      "https://openai.com/enterprise-privacy/",
+      "https://help.openai.com/en/articles/8660679-how-can-i-get-a-business-associate-agreement-baa-with-openai",
+      "https://marketplace.fedramp.gov/products/FR2533155773"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "anthropic",
+    "vendor": "Anthropic (Claude)",
+    "category": "Foundation AI & LLM Platform",
+    "fedramp_status": "Partner-Hosted High (AWS GovCloud / Vertex / Palantir)",
+    "fedramp_impact": "High via Claude for Government & AWS GovCloud Bedrock",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2434554673", "F1603047866"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: When deployed via Amazon Bedrock in AWS GovCloud or GCP Assured Workloads, cryptographic modules inherit the hyperscaler's FIPS 140-3 posture. Direct api.anthropic.com does not publish a standalone CMVP FIPS 140-3 certificate.",
+    "govramp_status": "Not directly listed (inherited only via authorized AWS GovCloud / GCP / Palantir hosts)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Claude Enterprise or API (HIPAA-ready config with explicit BAA; Free/Pro/Team excluded)",
+    "compliance_traps": [
+      "Anthropic does NOT appear as a standalone CSP in the official 652-product FedRAMP Marketplace JSON snapshot — FedRAMP High deployments run via partner boundaries (Amazon Bedrock GovCloud, GCP Vertex, Palantir Federal Cloud).",
+      "HIPAA BAA is never active by default on the API or Enterprise; admins must execute the BAA and disable excluded auxiliary features (e.g., web search, certain beta connectors).",
+      "Claude Free, Pro, and Team tiers cannot process PHI or CUI under any circumstances."
+    ],
+    "source_urls": [
+      "https://www.anthropic.com/news/claude-for-government",
+      "https://trust.anthropic.com/",
+      "https://marketplace.fedramp.gov/products/FR2434554673",
+      "https://marketplace.fedramp.gov/products/F1603047866"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "github",
+    "vendor": "GitHub",
+    "category": "Source Control & DevSecOps",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "LI-SaaS (GitHub Enterprise Cloud Marketplace listing)",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": ["FR1812058188"],
+    "fips_140_3_status": "unverified",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: GitHub's official FedRAMP Marketplace entry (FR1812058188) is LI-SaaS and GitHub references FIPS 140-2 Level 1 modules in government hosting. For strict FIPS 140-3 new federal acquisitions, verify current CMVP certificates or deploy GitHub Enterprise Server on FIPS 140-3 hardened infrastructure.",
+    "govramp_status": "StateRAMP/GovRAMP aligned via FedRAMP listing",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "GitHub Enterprise Cloud / Server via Microsoft enterprise agreement (Free/Pro/Team excluded)",
+    "compliance_traps": [
+      "Big trap: GitHub Enterprise Cloud's official FedRAMP Marketplace listing (FR1812058188) is LI-SaaS (Low-Impact SaaS), NOT FedRAMP High — check whether your agency's CUI requires Moderate/High.",
+      "GitHub Actions hosted runners, Copilot prompts, and third-party Marketplace actions can widen data residency and BAA scope.",
+      "HIPAA BAA requires Enterprise licensing negotiated through Microsoft enterprise terms; do not assume Team plans are covered."
+    ],
+    "source_urls": [
+      "https://docs.github.com/en/enterprise-cloud@latest/admin/overview/about-github-enterprise-cloud",
+      "https://marketplace.fedramp.gov/products/FR1812058188"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "gitlab",
+    "vendor": "GitLab",
+    "category": "Source Control & DevSecOps",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "Moderate (GitLab Dedicated for Government)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2411959145"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: GitLab achieves FIPS 140-3 alignment via Red Hat UBI 9 OpenSSL 3.0 FIPS provider and Go 1.24+ native FIPS crypto in hardened distributions. Confirm active FIPS 140-3 CMVP module bindings per deployment flavor before awarding new post-Sept-2026 federal contracts.",
+    "govramp_status": "Authorized (GovRAMP Moderate SR25098 — requires GitLab Dedicated for Government)",
+    "hipaa_baa_available": false,
+    "hipaa_baa_min_tier": "Not offered on multi-tenant GitLab.com (use Self-Managed on HIPAA-eligible cloud under your own BAA)",
+    "compliance_traps": [
+      "Multi-tenant GitLab.com is NOT FedRAMP or GovRAMP authorized — both FedRAMP Moderate (FR2411959145) and GovRAMP (SR25098) require single-tenant GitLab Dedicated for Government.",
+      "GitLab does not sign a blanket HIPAA BAA for standard multi-tenant SaaS; healthcare teams generally self-host on AWS/GCP/Azure under their own cloud BAA.",
+      "Self-hosted runners not built with FIPS-mode binaries silently break FIPS compliance in CI/CD pipelines."
+    ],
+    "source_urls": [
+      "https://docs.gitlab.com/ee/development/fips_compliance.html",
+      "https://about.gitlab.com/solutions/public-sector/",
+      "https://marketplace.fedramp.gov/products/FR2411959145"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "atlassian",
+    "vendor": "Atlassian (Jira / Confluence / JSM)",
+    "category": "Project Management & Collaboration",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "Moderate (Atlassian Government Cloud)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2412062433"],
+    "fips_140_3_status": "unverified",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Atlassian Government Cloud (auth 2025-03-14) inherits underlying cloud provider FIPS-validated boundaries; confirm specific active FIPS 140-3 CMVP modules in the FedRAMP SSP for new post-Sept-2026 acquisitions.",
+    "govramp_status": "Fast-Track eligible via FedRAMP Moderate (Atlassian Government Cloud)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Standard, Premium, or Enterprise (Jira, Confluence, JSM; Free/trial excluded)",
+    "compliance_traps": [
+      "Commercial Atlassian Cloud is NOT FedRAMP authorized — federal teams must migrate to isolated Atlassian Government Cloud (FR2412062433).",
+      "Third-party Atlassian Marketplace apps are NOT automatically covered by Atlassian's HIPAA BAA or FedRAMP Moderate boundary.",
+      "Even on eligible HIPAA plans, Atlassian prohibits PHI in issue titles/metadata per its HIPAA Implementation Guide."
+    ],
+    "source_urls": [
+      "https://www.atlassian.com/trust/compliance/resources/hipaa",
+      "https://www.atlassian.com/solutions/government",
+      "https://marketplace.fedramp.gov/products/FR2412062433"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "datadog",
+    "vendor": "Datadog",
+    "category": "Observability & Cloud SIEM",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (Datadog for Government)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2023864279A"],
+    "fips_140_3_status": "fips_mode_unvalidated",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: HIGH SUNSET RISK — Datadog's FIPS Agent/Proxy docs cite FIPS 140-2 CMVP #4282, which moved to Historical status on Sept 21, 2026 while upstream Go/Python runtimes migrate to FIPS 140-3. Strict post-Sept-2026 FIPS 140-3 audits must request Datadog's updated FIPS 140-3 agent certificate.",
+    "govramp_status": "GovRAMP High aligned / Fast-Track eligible via FedRAMP High (auth 2026-05-05)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise / qualifying paid plans with signed BAA (restricted to HIPAA-eligible services)",
+    "compliance_traps": [
+      "Installing the standard Datadog Agent does NOT enforce FIPS — you must explicitly deploy the Datadog FIPS Agent build on US1-FED (ddog-gov.com).",
+      "Datadog for Government (FR2023864279A, High auth 2026-05-05) is a separate site/tenant from commercial US1/US3/US5.",
+      "Logs and APM traces routinely leak accidental PHI into non-eligible Datadog products unless scrubbing rules are enforced."
+    ],
+    "source_urls": [
+      "https://docs.datadoghq.com/agent/configuration/fips-compliance/",
+      "https://docs.datadoghq.com/data_security/hipaa/",
+      "https://marketplace.fedramp.gov/products/FR2023864279A"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "okta",
+    "vendor": "Okta",
+    "category": "Identity & Access Management (IAM)",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (Gov High Cloud) / Moderate (Regulated Cloud)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2131856836", "F1512167750"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Okta on-premises agents and Okta Access Gateway (OAG) docs cite FIPS 140-2 CMVP #4215, #4847, #2768, and #4743 (Historical as of Sept 21, 2026). Okta Verify / FastPass supports NIST AAL3 when paired with a FIPS 140-3 Level 2+ TPM, but legacy agents require FIPS 140-3 audit verification.",
+    "govramp_status": "Authorized / Fast-Track eligible via FedRAMP High & Moderate packages",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise Workforce Identity Cloud + Regulated Cell add-on / Government High with executed BAA",
+    "compliance_traps": [
+      "Commercial okta.com cells are NOT FedRAMP authorized — you must provision Regulated Cloud (Moderate) or Government High Cloud (oktagov).",
+      "HIPAA BAA requires the paid Regulated Cell add-on — standard commercial Workforce Identity Cloud tenants are not covered by default.",
+      "On-premises Okta agents and OAG cite FIPS 140-2 CMVP #4215/#4847/#2768/#4743 — audit binaries against post-Sept-2026 FIPS 140-3 mandates.",
+      "Device-bound AAL3 claims require end-user hardware TPMs meeting FIPS 140-3 Level 2+, not merely Okta FastPass software alone."
+    ],
+    "source_urls": [
+      "https://www.okta.com/security/",
+      "https://help.okta.com/en-us/content/topics/security/fips-mode.htm",
+      "https://marketplace.fedramp.gov/products/FR2131856836",
+      "https://marketplace.fedramp.gov/products/F1512167750"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "salesforce",
+    "vendor": "Salesforce",
+    "category": "CRM & Enterprise Platform",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (Government Cloud Plus)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2003061248"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Salesforce Government Cloud Plus leverages FIPS-validated modules within AWS GovCloud/isolated boundaries; confirm active CMVP FIPS 140-3 cert status for Shield Platform Encryption and Hyperforce modules in new procurements.",
+    "govramp_status": "Authorized / Fast-Track eligible via FedRAMP High (Government Cloud Plus)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise Edition+ with Health Cloud / Government Cloud Plus & Shield add-on recommended",
+    "compliance_traps": [
+      "Standard commercial Salesforce CRM is NOT FedRAMP authorized — federal High requires Government Cloud Plus (FR2003061248).",
+      "AppExchange packages are NOT covered by Salesforce's FedRAMP High ATO or HIPAA BAA.",
+      "Shield Platform Encryption & Event Monitoring are costly add-ons commonly required to satisfy auditor controls for PHI/CUI."
+    ],
+    "source_urls": [
+      "https://www.salesforce.com/company/trust/",
+      "https://www.salesforce.com/government/security/",
+      "https://marketplace.fedramp.gov/products/FR2003061248"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "mongodb-atlas",
+    "vendor": "MongoDB Atlas",
+    "category": "Managed Database (DBaaS)",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "Moderate (Atlas for Government)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2122150307"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": false,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: MongoDB Atlas for Government states that encryption within MongoDB-managed infrastructure uses FIPS 140-3 validated cryptographic modules; verify client driver TLS crypto providers when connecting from external apps.",
+    "govramp_status": "Fast-Track eligible via FedRAMP Moderate (FR2122150307)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Dedicated clusters (M10/M30+) with executed BAA (M0/shared tiers excluded)",
+    "compliance_traps": [
+      "Note the official FedRAMP Marketplace level: FR2122150307 is listed as Moderate (despite vendor marketing referencing high-watermark controls) — always match against your agency's official Marketplace record.",
+      "Shared/serverless free Atlas tiers (M0/M2/M5) are NOT HIPAA eligible.",
+      "Standard commercial cloud.mongodb.com is completely separate from Atlas for Government (cloud.mongodbgov.com)."
+    ],
+    "source_urls": [
+      "https://www.mongodb.com/solutions/industries/government",
+      "https://www.mongodb.com/cloud/trust",
+      "https://marketplace.fedramp.gov/products/FR2122150307"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "supabase",
+    "vendor": "Supabase",
+    "category": "Backend-as-a-Service (Postgres)",
+    "fedramp_status": "Not Authorized",
+    "fedramp_impact": "None",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": [],
+    "fips_140_3_status": "none",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Supabase HSMs rely on FIPS 140-2 (no standalone FIPS 140-3 CMVP certificate published for its managed cloud platform). Regulated federal workloads require self-hosting on FIPS 140-3 hardened GovCloud infrastructure.",
+    "govramp_status": "Not Listed",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Team ($599/mo+) or Enterprise plan + paid HIPAA compliance add-on + signed BAA",
+    "compliance_traps": [
+      "Free and Pro plans CANNOT hold PHI or sign a HIPAA BAA — requires Team/Enterprise plus the HIPAA add-on.",
+      "Zero official FedRAMP Marketplace authorization; inheriting AWS SOC 2 / FedRAMP does NOT make Supabase FedRAMP authorized.",
+      "Edge Functions, third-party Auth providers, and Storage CDN configurations require customer-side hardening (RLS, PITR, SSL enforcement) to stay HIPAA compliant."
+    ],
+    "source_urls": [
+      "https://supabase.com/docs/guides/security/hipaa-compliance",
+      "https://supabase.com/security"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "vercel",
+    "vendor": "Vercel",
+    "category": "Frontend Cloud & Serverless Hosting",
+    "fedramp_status": "Not Authorized",
+    "fedramp_impact": "None",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": [],
+    "fips_140_3_status": "none",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Vercel KMS uses FIPS 140-3 CMVP #5021 (Amazon Linux 2023 OpenSSL provider), while Edge/Serverless runtimes inherit underlying hyperscaler infrastructure rather than issuing a blanket Vercel platform CMVP certificate. Do not assume Vercel satisfies federal FedRAMP/CMVP ATO mandates.",
+    "govramp_status": "Not Listed",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Pro (+$350/mo self-serve HIPAA BAA add-on) or Enterprise",
+    "compliance_traps": [
+      "Vercel is NOT FedRAMP authorized — inheriting AWS underneath (or Bring-Your-Own-Cloud/BYOC deployments) does NOT satisfy FedRAMP ATO requirements.",
+      "Pro plans require adding the $350/mo HIPAA BAA add-on; Vercel AI Gateway passes prompts to third-party LLM providers whose own BAAs must be executed separately.",
+      "Custom BAA redlines and private networking (Secure Compute) require upgrading from Pro to Enterprise."
+    ],
+    "source_urls": [
+      "https://vercel.com/security",
+      "https://vercel.com/docs/security/compliance"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "notion",
+    "vendor": "Notion",
+    "category": "Knowledge Base & Workspace",
+    "fedramp_status": "Not Authorized",
+    "fedramp_impact": "None",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": [],
+    "fips_140_3_status": "none",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Notion does not hold a direct FedRAMP authorization or publish CMVP FIPS 140-3 validated module certificates.",
+    "govramp_status": "Not Listed",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise Plan only (toggle in Workspace Settings; Free/Plus/Business excluded)",
+    "compliance_traps": [
+      "Free, Plus, and Business plans have ZERO path to a HIPAA BAA.",
+      "Even on Enterprise with an active BAA, PHI is strictly banned in page titles, workspace titles, file names, user profiles, and beta features.",
+      "Notion AI features and third-party embeds require separate review before processing PHI; NOT suitable for direct patient messaging or federal CUI."
+    ],
+    "source_urls": [
+      "https://www.notion.com/help/hipaa-compliance",
+      "https://www.notion.com/trust-center"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "figma",
+    "vendor": "Figma",
+    "category": "Collaborative Design & Prototyping",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "Moderate (Figma for Government)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["FR2311345531"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Figma for Government (FR2311345531, auth 2025-02-28) documents FIPS 140-2 validated encryption within its isolated boundary (Historical as of Sept 21, 2026); confirm active CMVP FIPS 140-3 transition certificates for new post-Sept-2026 federal contracts.",
+    "govramp_status": "Fast-Track eligible via FedRAMP Moderate (Figma for Government)",
+    "hipaa_baa_available": false,
+    "hipaa_baa_min_tier": "Not Available on any tier (Figma AUP explicitly prohibits uploading PHI)",
+    "compliance_traps": [
+      "Major surprise for healthcare teams: Figma DOES NOT sign a HIPAA BAA — real patient screenshots/PHI inside mockups violate Figma's Acceptable Use Policy.",
+      "Figma for Government requires Enterprise-tier licensing and operates in a separate isolated environment from commercial figma.com.",
+      "Community plugins and external design embeds are outside Figma for Government's FedRAMP Moderate boundary."
+    ],
+    "source_urls": [
+      "https://www.figma.com/security/",
+      "https://help.figma.com/hc/en-us/articles/22476646840087-Figma-for-Government",
+      "https://marketplace.fedramp.gov/products/FR2311345531"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "linear",
+    "vendor": "Linear",
+    "category": "Issue Tracking & Product Engineering",
+    "fedramp_status": "20x Class A (Vendor-announced; verify Marketplace snapshot)",
+    "fedramp_impact": "20x Class A / Low-Impact Track",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": [],
+    "fips_140_3_status": "unverified",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Linear runs multi-tenant commercial cloud on GCP/Cloudflare; verify CMVP FIPS 140-3 attestation directly via Linear's Trust Center if federal contract terms mandate validated cryptography.",
+    "govramp_status": "Not Listed",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise Plan only (executed BAA required; Free/Basic/Business excluded)",
+    "compliance_traps": [
+      "Snapshot discrepancy: Linear publicly announces FedRAMP 20x Class A certification on linear.app, while this 652-product FedRAMP Marketplace JSON snapshot does not yet include a matching Linear record — always verify live on marketplace.fedramp.gov prior to award.",
+      "HIPAA BAA is Enterprise-only; bug reports containing pasted patient payloads or stack traces in Basic/Business workspaces violate HIPAA.",
+      "External integrations (Slack, GitHub, Zendesk) must each hold their own BAA if issue descriptions sync outbound."
+    ],
+    "source_urls": [
+      "https://linear.app/security",
+      "https://linear.app/hipaa"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "hubspot",
+    "vendor": "HubSpot",
+    "category": "CRM & Marketing Automation",
+    "fedramp_status": "Not Authorized",
+    "fedramp_impact": "None",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": [],
+    "fips_140_3_status": "none",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: HubSpot has no FedRAMP authorization and publishes no CMVP FIPS 140-3 module validations; state-level TX-RAMP certification does not substitute for federal FIPS 140-3 requirements.",
+    "govramp_status": "Not Listed (holds TX-RAMP state certification only)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise tier + Sensitive Data features enabled (Free/Starter/Pro excluded)",
+    "compliance_traps": [
+      "Free, Starter, and Professional HubSpot plans CANNOT sign a HIPAA BAA — minimum is Enterprise across qualifying Hubs.",
+      "Even with Sensitive Data enabled, email tracking, SMS, and unencrypted marketing campaigns cannot contain PHI.",
+      "Zero FedRAMP Marketplace authorization and no GovCloud option for federal agencies or CMMC Level 2 CUI."
+    ],
+    "source_urls": [
+      "https://legal.hubspot.com/hipaa",
+      "https://www.hubspot.com/security"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "twilio",
+    "vendor": "Twilio",
+    "category": "Communications API (SMS, Voice, Video)",
+    "fedramp_status": "Not Authorized",
+    "fedramp_impact": "None",
+    "fedramp_marketplace_ids": [],
+    "fips_140_3_status": "none",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Twilio core APIs and Flex lack FedRAMP authorization and published standalone CMVP FIPS 140-3 module certificates; federal contractors must document risk acceptance or use a FedRAMP-authorized CPaaS alternative.",
+    "govramp_status": "Not Authorized (\"GovRAMP Premier Member\" is a paid membership tier, NOT an authorization)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Security Edition or Enterprise Edition (or Segment Business tier) + signed BAA",
+    "compliance_traps": [
+      "Marketing trap: Twilio's \"GovRAMP Premier Member\" badge reflects sponsorship/membership ONLY — Twilio is NEITHER FedRAMP Authorized NOR GovRAMP Authorized.",
+      "Standard developer/pay-as-you-go Twilio accounts DO NOT include a HIPAA BAA — requires Security Edition or Enterprise Edition upgrade.",
+      "SMS is inherently unencrypted across telecom carrier hops; even with a Twilio BAA, NIST/HHS guidance discourages sending sensitive clinical details via plain SMS.",
+      "Not all Twilio products (e.g., beta APIs, SendGrid tiers, third-party add-ons) are inside the HIPAA-eligible list."
+    ],
+    "source_urls": [
+      "https://www.twilio.com/en-us/hipaa",
+      "https://www.twilio.com/en-us/security"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "dropbox",
+    "vendor": "Dropbox",
+    "category": "Cloud Storage & File Sync",
+    "fedramp_status": "Not Authorized",
+    "fedramp_impact": "None",
+    "fedramp_marketplace_ids": [],
+    "fips_140_3_status": "none",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Dropbox holds no FedRAMP authorization and does not publish CMVP FIPS 140-3 validated module certificates. Federal/CUI file storage buyers typically choose Box (FedRAMP High, F1212191840A) instead.",
+    "govramp_status": "Not Listed",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Dropbox Standard Team plan (3-user minimum; personal Basic/Plus/Family & single Pro excluded)",
+    "compliance_traps": [
+      "Zero FedRAMP authorization — Dropbox cannot store federal CUI or satisfy CMMC Level 2 cloud storage mandates.",
+      "Personal Basic, Plus, Family, and single-user Professional accounts are strictly ineligible for a HIPAA BAA.",
+      "Dropbox Sign (formerly HelloSign) uses a separate annual Standard/Premium contract threshold for its HIPAA BAA."
+    ],
+    "source_urls": [
+      "https://help.dropbox.com/security/hipaa-compliance",
+      "https://www.dropbox.com/trust"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "servicenow",
+    "vendor": "ServiceNow",
+    "category": "ITSM & Enterprise Workflow",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (Government Community Cloud)",
+    "fedramp_govcloud_required": true,
+    "fedramp_marketplace_ids": ["F1305072116"],
+    "fips_140_3_status": "govcloud_only",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: ServiceNow Government Community Cloud (GCC, #1 most-reused product in the FedRAMP Marketplace with 295 reuses) operates within a FIPS-validated boundary; verify current FIPS 140-3 CMVP certificate bindings for Platform Encryption & Edge Encryption proxies.",
+    "govramp_status": "Authorized (via FedRAMP High reciprocity)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Enterprise / Healthcare & Life Sciences Service Management with executed BAA",
+    "compliance_traps": [
+      "Commercial ServiceNow instances are NOT FedRAMP High — federal agencies must license isolated Government Community Cloud (F1305072116).",
+      "ServiceNow Store apps built by third parties are NOT automatically inside the GCC FedRAMP High boundary.",
+      "MID Servers deployed on customer networks break FIPS compliance if underlying OS crypto providers are not hardened."
+    ],
+    "source_urls": [
+      "https://www.servicenow.com/company/trust/compliance.html",
+      "https://marketplace.fedramp.gov/products/F1305072116"
+    ],
+    "verified_at": "2026-12-22"
+  },
+  {
+    "slug": "box",
+    "vendor": "Box",
+    "category": "Cloud Storage & Content Collaboration",
+    "fedramp_status": "Authorized",
+    "fedramp_impact": "High (Box Enterprise Cloud Content Collaboration Platform)",
+    "fedramp_govcloud_required": false,
+    "fedramp_marketplace_ids": ["F1212191840A"],
+    "fips_140_3_status": "unverified",
+    "fips_140_2_sunset_risk": true,
+    "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Box achieved FedRAMP High authorization (F1212191840A, auth 2025-03-25); verify Box's active FIPS 140-3 CMVP module bindings (especially for Box KeySafe / HSM integrations) on new post-Sept-2026 federal awards.",
+    "govramp_status": "Authorized / Fast-Track eligible via FedRAMP High (F1212191840A)",
+    "hipaa_baa_available": true,
+    "hipaa_baa_min_tier": "Business, Business Plus, or Enterprise plans with executed BAA (Personal/Starter excluded)",
+    "compliance_traps": [
+      "Box KeySafe (customer-managed keys) and Box Zones are paid add-ons on top of Enterprise licensing.",
+      "Personal and Starter tiers cannot execute a HIPAA BAA.",
+      "External shared links without expiration/password controls remain the #1 real-world PHI leak vector on HIPAA-enabled Box tenants."
+    ],
+    "source_urls": [
+      "https://www.box.com/compliance/hipaa",
+      "https://www.box.com/industries/government",
+      "https://marketplace.fedramp.gov/products/F1212191840A"
+    ],
+    "verified_at": "2026-12-22"
+  }
+]

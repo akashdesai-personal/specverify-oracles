@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "specverify-oracles",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-22",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "routes": [
+    {
+      "pattern": "specverify.dev",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.specverify.dev",
+      "custom_domain": true
+    },
+    {
+      "pattern": "fips.specverify.dev",
+      "custom_domain": true
+    },
+    {
+      "pattern": "codes.specverify.dev",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "HUB_ORIGIN": "https://specverify.dev",
+    "FIPS_ORIGIN": "https://fips.specverify.dev",
+    "CODES_ORIGIN": "https://codes.specverify.dev",
+    "INDEXNOW_KEY_HUB": "svh-indexnow-7a4e91c2b8f05d31a6e4",
+    "INDEXNOW_KEY_FIPS": "svf-indexnow-4c8b20e7d9a16f43b2c8",
+    "INDEXNOW_KEY_CODES": "svc-indexnow-9e1d53f4a7c28b60d5a9"
+  }
+}
