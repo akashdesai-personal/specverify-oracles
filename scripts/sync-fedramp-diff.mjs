@@ -31,8 +31,10 @@ function sha256Hex(input) {
 
 function normalizeProducts(raw) {
   const products = raw?.data?.Products ?? [];
-  if (!Array.isArray(products) || products.length === 0) {
-    throw new Error("Upstream FedRAMP JSON missing non-empty data.Products array");
+  if (!Array.isArray(products) || products.length < 400) {
+    throw new Error(
+      `Upstream FedRAMP JSON failed sanity floor (expected >= 400 products, got ${Array.isArray(products) ? products.length : 0})`
+    );
   }
 
   const seenSlugs = new Set();

@@ -6,7 +6,10 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (GovCloud) / Moderate (US East/West)",
     "fedramp_govcloud_required": false,
-    "fedramp_marketplace_ids": ["F1603047866", "AGENCYAMAZONEW"],
+    "fedramp_marketplace_ids": [
+      "F1603047866",
+      "AGENCYAMAZONEW"
+    ],
     "fips_140_3_status": "validated",
     "fips_140_2_sunset_risk": false,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: AWS-LC holds active FIPS 140-3 CMVP #5146 (alongside Amazon Linux 2023, KMS, and CloudHSM hardware modules with Level 1 software / Level 3 HSM validation). Risk remains only if workloads fail to route to regional FIPS endpoints or pin legacy FIPS 140-2 AMIs/SDK builds.",
@@ -34,7 +37,11 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (Commercial & Azure Government)",
     "fedramp_govcloud_required": false,
-    "fedramp_marketplace_ids": ["F1209051525", "F1603087869", "FR1824057433"],
+    "fedramp_marketplace_ids": [
+      "F1209051525",
+      "F1603087869",
+      "FR1824057433"
+    ],
     "fips_140_3_status": "validated",
     "fips_140_2_sunset_risk": false,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Azure Key Vault Managed HSM uses FIPS 140-3 Level 3 validated Marvell LiquidSecurity HSMs, and core Windows/Linux platforms transition through Microsoft SymCrypt. Legacy FIPS 140-2 OS images require migration for new acquisitions.",
@@ -62,7 +69,11 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (GCP) / 20x Low (Gemini for Government)",
     "fedramp_govcloud_required": false,
-    "fedramp_marketplace_ids": ["FR1805751477", "F1206081364", "FR2604952026"],
+    "fedramp_marketplace_ids": [
+      "FR1805751477",
+      "F1206081364",
+      "FR2604952026"
+    ],
     "fips_140_3_status": "validated",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Google's BoringCrypto Module (BCM) holds FIPS 140-3 CMVP validations (#4735, #5104, #5244, #5296), and new submissions target FIPS 140-3. Procurement teams must still verify the exact active CMVP certificate for each in-scope GCP service and deploy inside an Assured Workloads folder for FedRAMP/GovRAMP boundaries.",
@@ -90,7 +101,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (Cloudflare for Government - High)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2000863987A"],
+    "fedramp_marketplace_ids": [
+      "FR2000863987A"
+    ],
     "fips_140_3_status": "unverified",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Cloudflare supports FIPS-compliant cipher suites, Zero Trust WARP/Tunnel FIPS controls, and Keyless SSL with customer FIPS 140-3 Level 3 HSMs, but public docs do not publish a single blanket CMVP FIPS 140-3 cert covering all edge services. Request Cloudflare's current CMVP attestation matrix for new federal procurements.",
@@ -116,7 +129,11 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (AWS GovCloud & Azure Gov) / Moderate (AWS US East/West)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2308159208", "FR1809360202A", "FR1809360201"],
+    "fedramp_marketplace_ids": [
+      "FR2308159208",
+      "FR1809360202A",
+      "FR1809360201"
+    ],
     "fips_140_3_status": "validated",
     "fips_140_2_sunset_risk": false,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Snowflake FIPS Provider holds active NIST CMVP FIPS 140-3 validation (Certificate #4924). Verify client driver builds (JDBC/ODBC/Python) explicitly enforce FIPS mode.",
@@ -144,7 +161,11 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (AWS GovCloud & Azure Commercial) / Moderate (AWS US East/West)",
     "fedramp_govcloud_required": false,
-    "fedramp_marketplace_ids": ["FR2324740262", "FR2525247858", "FR1834740315"],
+    "fedramp_marketplace_ids": [
+      "FR2324740262",
+      "FR2525247858",
+      "FR1834740315"
+    ],
     "fips_140_3_status": "unverified",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Databricks' Compliance Security Profile enables CIS-hardened images and FIPS 140 validated encryption modules on compute nodes, but confirm exact FIPS 140-3 CMVP certificate numbers per cloud runtime (AWS GovCloud vs Azure Commercial High auth 2026-01-16) for new federal builds.",
@@ -171,7 +192,10 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (GovSlack) / Moderate (Commercial Slack)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2230252267", "FR1823447014"],
+    "fedramp_marketplace_ids": [
+      "FR2230252267",
+      "FR1823447014"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: GovSlack documentation continues to reference FIPS 140-2 validated encryption inside AWS GovCloud. Verify Salesforce/Slack's updated FIPS 140-3 CMVP certificate roadmap before placing GovSlack into new post-Sept-2026 federal acquisitions.",
@@ -198,7 +222,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "Moderate (Zoom for Government)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR1825941347A"],
+    "fedramp_marketplace_ids": [
+      "FR1825941347A"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Zoom for Government publicly documents FIPS 140-2 validated cryptographic modules for 256-bit AES-GCM media/chat encryption on AWS GovCloud. Verify Zoom's current CMVP FIPS 140-3 transition certificates for new federal RFPs.",
@@ -224,7 +250,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "20x Moderate (ChatGPT Enterprise & API Platform)",
     "fedramp_govcloud_required": false,
-    "fedramp_marketplace_ids": ["FR2533155773"],
+    "fedramp_marketplace_ids": [
+      "FR2533155773"
+    ],
     "fips_140_3_status": "unverified",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: OpenAI ChatGPT Enterprise & API Platform achieved FedRAMP 20x Moderate authorization (FR2533155773, auth 2026-01-09), inheriting underlying cloud cryptography, but OpenAI does not publicly list a standalone CMVP FIPS 140-3 certificate for its API gateway. Verify current cryptographic attestation during procurement.",
@@ -251,7 +279,10 @@
     "fedramp_status": "Partner-Hosted High (AWS GovCloud / Vertex / Palantir)",
     "fedramp_impact": "High via Claude for Government & AWS GovCloud Bedrock",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2434554673", "F1603047866"],
+    "fedramp_marketplace_ids": [
+      "FR2434554673",
+      "F1603047866"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: When deployed via Amazon Bedrock in AWS GovCloud or GCP Assured Workloads, cryptographic modules inherit the hyperscaler's FIPS 140-3 posture. Direct api.anthropic.com does not publish a standalone CMVP FIPS 140-3 certificate.",
@@ -278,7 +309,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "LI-SaaS (GitHub Enterprise Cloud Marketplace listing)",
     "fedramp_govcloud_required": false,
-    "fedramp_marketplace_ids": ["FR1812058188"],
+    "fedramp_marketplace_ids": [
+      "FR1812058188"
+    ],
     "fips_140_3_status": "unverified",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: GitHub's official FedRAMP Marketplace entry (FR1812058188) is LI-SaaS and GitHub references FIPS 140-2 Level 1 modules in government hosting. For strict FIPS 140-3 new federal acquisitions, verify current CMVP certificates or deploy GitHub Enterprise Server on FIPS 140-3 hardened infrastructure.",
@@ -303,7 +336,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "Moderate (GitLab Dedicated for Government)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2411959145"],
+    "fedramp_marketplace_ids": [
+      "FR2411959145"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: GitLab achieves FIPS 140-3 alignment via Red Hat UBI 9 OpenSSL 3.0 FIPS provider and Go 1.24+ native FIPS crypto in hardened distributions. Confirm active FIPS 140-3 CMVP module bindings per deployment flavor before awarding new post-Sept-2026 federal contracts.",
@@ -329,7 +364,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "Moderate (Atlassian Government Cloud)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2412062433"],
+    "fedramp_marketplace_ids": [
+      "FR2412062433"
+    ],
     "fips_140_3_status": "unverified",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Atlassian Government Cloud (auth 2025-03-14) inherits underlying cloud provider FIPS-validated boundaries; confirm specific active FIPS 140-3 CMVP modules in the FedRAMP SSP for new post-Sept-2026 acquisitions.",
@@ -355,7 +392,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (Datadog for Government)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2023864279A"],
+    "fedramp_marketplace_ids": [
+      "FR2023864279A"
+    ],
     "fips_140_3_status": "fips_mode_unvalidated",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: HIGH SUNSET RISK — Datadog's FIPS Agent/Proxy docs cite FIPS 140-2 CMVP #4282, which moved to Historical status on Sept 21, 2026 while upstream Go/Python runtimes migrate to FIPS 140-3. Strict post-Sept-2026 FIPS 140-3 audits must request Datadog's updated FIPS 140-3 agent certificate.",
@@ -381,7 +420,10 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (Gov High Cloud) / Moderate (Regulated Cloud)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2131856836", "F1512167750"],
+    "fedramp_marketplace_ids": [
+      "FR2131856836",
+      "F1512167750"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Okta on-premises agents and Okta Access Gateway (OAG) docs cite FIPS 140-2 CMVP #4215, #4847, #2768, and #4743 (Historical as of Sept 21, 2026). Okta Verify / FastPass supports NIST AAL3 when paired with a FIPS 140-3 Level 2+ TPM, but legacy agents require FIPS 140-3 audit verification.",
@@ -409,7 +451,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (Government Cloud Plus)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2003061248"],
+    "fedramp_marketplace_ids": [
+      "FR2003061248"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Salesforce Government Cloud Plus leverages FIPS-validated modules within AWS GovCloud/isolated boundaries; confirm active CMVP FIPS 140-3 cert status for Shield Platform Encryption and Hyperforce modules in new procurements.",
@@ -435,7 +479,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "Moderate (Atlas for Government)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2122150307"],
+    "fedramp_marketplace_ids": [
+      "FR2122150307"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": false,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: MongoDB Atlas for Government states that encryption within MongoDB-managed infrastructure uses FIPS 140-3 validated cryptographic modules; verify client driver TLS crypto providers when connecting from external apps.",
@@ -536,7 +582,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "Moderate (Figma for Government)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["FR2311345531"],
+    "fedramp_marketplace_ids": [
+      "FR2311345531"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Figma for Government (FR2311345531, auth 2025-02-28) documents FIPS 140-2 validated encryption within its isolated boundary (Historical as of Sept 21, 2026); confirm active CMVP FIPS 140-3 transition certificates for new post-Sept-2026 federal contracts.",
@@ -628,7 +676,8 @@
       "https://www.twilio.com/en-us/hipaa",
       "https://www.twilio.com/en-us/security"
     ],
-    "verified_at": "2026-12-22"
+    "verified_at": "2026-12-22",
+    "fedramp_govcloud_required": false
   },
   {
     "slug": "dropbox",
@@ -652,7 +701,8 @@
       "https://help.dropbox.com/security/hipaa-hitech-overview",
       "https://trust.dropbox.com/"
     ],
-    "verified_at": "2026-12-22"
+    "verified_at": "2026-12-22",
+    "fedramp_govcloud_required": false
   },
   {
     "slug": "servicenow",
@@ -661,7 +711,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (Government Community Cloud)",
     "fedramp_govcloud_required": true,
-    "fedramp_marketplace_ids": ["F1305072116"],
+    "fedramp_marketplace_ids": [
+      "F1305072116"
+    ],
     "fips_140_3_status": "govcloud_only",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: ServiceNow Government Community Cloud (GCC, #13 most-reused product in the FedRAMP Marketplace with 295 reuses; #1 is AWS GovCloud at 1,254) operates within a FIPS-validated boundary; verify current FIPS 140-3 CMVP certificate bindings for Platform Encryption & Edge Encryption proxies.",
@@ -686,7 +738,9 @@
     "fedramp_status": "Authorized",
     "fedramp_impact": "High (Box Enterprise Cloud Content Collaboration Platform)",
     "fedramp_govcloud_required": false,
-    "fedramp_marketplace_ids": ["F1212191840A"],
+    "fedramp_marketplace_ids": [
+      "F1212191840A"
+    ],
     "fips_140_3_status": "unverified",
     "fips_140_2_sunset_risk": true,
     "fips_140_2_sunset_note": "Post-Sept 21, 2026 NIST FIPS 140-2 Historical move: Box achieved FedRAMP High authorization (F1212191840A, auth 2025-03-25); verify Box's active FIPS 140-3 CMVP module bindings (especially for Box KeySafe / HSM integrations) on new post-Sept-2026 federal awards.",

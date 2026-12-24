@@ -98,11 +98,16 @@ export async function signFipsFreeCookieToken(
   return `${payload}.${sig}`;
 }
 
-export async function verifyFipsFreeCookieToken(token: string, secret: string): Promise<boolean> {
+export async function verifyFipsFreeCookieToken(
+  token: string,
+  secret: string,
+  nowSeconds = Math.floor(Date.now() / 1000)
+): Promise<boolean> {
   const parts = token.split(".");
   if (parts.length !== 3 || parts[0] !== "v1") return false;
   const ts = Number.parseInt(parts[1] ?? "", 10);
   if (!Number.isFinite(ts) || ts <= 0) return false;
+  if (ts > nowSeconds + 60 || nowSeconds - ts > FREE_TTL_SECONDS) return false;
   const expected = await hmacSha256Hex(secret, `${parts[0]}.${parts[1]}`);
   return timingSafeEqualHex(expected, parts[2] ?? "");
 }
@@ -153,10 +158,17 @@ export async function verifyStripeWebhookSignature(
 function noStoreHtmlResponse(
   html: string,
   status: number,
-  extraHeaders?: Record<string, string>
+  extraHeaders?: Record<string, string>,
+  allowStripeFormAction = false
 ): Response {
   const headers = securityHeaders("text/html; charset=utf-8", "no-store");
   headers.set("X-Robots-Tag", "noindex, nofollow");
+  if (allowStripeFormAction) {
+    headers.set(
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'"
+    );
+  }
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) {
       headers.set(k, v);
@@ -360,7 +372,7 @@ function renderUpgradeGateHtml(opts: {
 </div>
 </body>
 </html>`;
-  return noStoreHtmlResponse(html, 200);
+  return noStoreHtmlResponse(html, 200, undefined, stripeEnabled);
 }
 
 async function renderPrintReadyFipsDossierHtml(opts: {
@@ -552,7 +564,12 @@ export async function handleFipsFreeDossierRequest(
   url: URL,
   ctx: FipsDossierContext
 ): Promise<Response> {
-  if (request.method !== "GET" && request.method !== "HEAD") {
+  if (request.method === "HEAD") {
+    const headers = securityHeaders("text/html; charset=utf-8", "no-store");
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    return new Response(null, { status: 200, headers });
+  }
+  if (request.method !== "GET") {
     return noStoreJsonResponse({ error: "Method not allowed. Use GET.", code: "METHOD_NOT_ALLOWED" }, 405);
   }
 
@@ -722,6 +739,7 @@ export async function handleFipsCheckoutPost(
     `Timestamped primary-source vendor security, CMVP FIPS 140-3, FedRAMP, and HIPAA BAA due-diligence dossier with Ed25519 attestation receipt (${selectedVendors.length} vendor(s))`
   );
   form.set("line_items[0][quantity]", "1");
+  form.set("metadata[product]", "fips_dossier_v1");
   form.set("metadata[vendors]", vendorSlugsCsv);
   if (orgLabel) {
     form.set("metadata[org]", orgLabel);
@@ -783,6 +801,10 @@ export async function handleFipsCheckoutPost(
   }
 
   const headers = securityHeaders("text/plain; charset=utf-8", "no-store");
+  headers.set(
+    "Content-Security-Policy",
+    "default-src 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'"
+  );
   headers.set("Location", session.url);
   return new Response(null, { status: 303, headers });
 }
@@ -836,23 +858,27 @@ export async function handleFipsDeliverDossierRequest(
 
   const session = (await stripeRes.json()) as {
     id?: string;
+    mode?: string;
     status?: string;
     payment_status?: string;
     amount_subtotal?: number;
     amount_total?: number;
     currency?: string;
-    metadata?: { vendors?: string; vendor?: string; org?: string };
+    metadata?: { product?: string; vendors?: string; vendor?: string; org?: string };
   };
 
   const billedSubtotal =
     typeof session.amount_subtotal === "number" ? session.amount_subtotal : session.amount_total;
+  const idOk = typeof session.id === "string" && session.id.startsWith("cs_");
+  const modeOk = !session.mode || session.mode === "payment";
+  const productOk = session.metadata?.product === "fips_dossier_v1";
   const currencyOk = (session.currency || "").toLowerCase() === "usd";
   const amountOk = billedSubtotal === FIPS_DOSSIER_PRICE_CENTS;
   const paidOk =
     session.payment_status === "paid" ||
     (session.payment_status === "no_payment_required" && session.status === "complete");
 
-  if (!currencyOk || !amountOk || !paidOk) {
+  if (!idOk || !modeOk || !productOk || !currencyOk || !amountOk || !paidOk) {
     return renderDossierErrorHtml(
       "Payment Not Completed",
       "This Stripe Checkout session has not been paid in full for a SpecVerify FIPS Audit Dossier.",
@@ -861,9 +887,17 @@ export async function handleFipsDeliverDossierRequest(
     );
   }
 
-  const rawVendors = session.metadata?.vendors || session.metadata?.vendor || "aws";
+  const rawVendors = session.metadata?.vendors || session.metadata?.vendor || "";
   const selectedVendors = parseVendorSlugs(rawVendors, ctx.vendorBySlug);
-  const finalVendors = selectedVendors.length > 0 ? selectedVendors : [ctx.vendors[0]!];
+  if (selectedVendors.length === 0) {
+    return renderDossierErrorHtml(
+      "Invalid Dossier Metadata",
+      "This Stripe Checkout session did not contain valid vendor metadata. Contact editorial@specverify.dev with your session ID.",
+      ctx.origin,
+      400
+    );
+  }
+  const finalVendors = selectedVendors;
   const orgLabel = (session.metadata?.org || "").trim().slice(0, 120) || null;
 
   console.log(

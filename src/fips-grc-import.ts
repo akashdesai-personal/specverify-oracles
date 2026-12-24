@@ -12,8 +12,9 @@ export type ComplianceTrapCode =
   | "FEDRAMP_NOT_AUTHORIZED"
   | "NO_FEDRAMP_AUTHORIZATION"
   | "FIPS_140_2_SUNSET_RISK"
+  | "FIPS_140_3_UNVERIFIED"
   | "GOVCLOUD_BOUNDARY_REQUIRED"
-  | "HIPAA_BAA_ENTERPRISE_GATE"
+  | "HIPAA_BAA_TIER_GATE"
   | "FIPS_140_3_MANUAL_CHECK"
   | "UNVERIFIED_NOT_IN_INDEX";
 
@@ -103,101 +104,97 @@ export interface GrcImportContext {
   env: Env;
 }
 
-const DOMAIN_TO_SLUG: Record<string, string> = {
-  "aws.amazon.com": "aws",
-  "amazon.com": "aws",
-  "amazonaws.com": "aws",
-  "azure.microsoft.com": "azure",
-  "microsoft.com": "azure",
-  "microsoftonline.com": "azure",
-  "cloud.google.com": "gcp",
-  "google.com": "gcp",
-  "googleapis.com": "gcp",
-  "cloudflare.com": "cloudflare",
-  "snowflake.com": "snowflake",
-  "snowflakecomputing.com": "snowflake",
-  "databricks.com": "databricks",
-  "slack.com": "slack",
-  "zoom.us": "zoom",
-  "zoom.com": "zoom",
-  "zoomgov.com": "zoom",
-  "openai.com": "openai",
-  "chatgpt.com": "openai",
-  "anthropic.com": "anthropic",
-  "claude.ai": "anthropic",
-  "github.com": "github",
-  "gitlab.com": "gitlab",
-  "atlassian.com": "atlassian",
-  "atlassian.net": "atlassian",
-  "datadoghq.com": "datadog",
-  "datadoghq.eu": "datadog",
-  "ddog-gov.com": "datadog",
-  "okta.com": "okta",
-  "salesforce.com": "salesforce",
-  "force.com": "salesforce",
-  "mongodb.com": "mongodb-atlas",
-  "supabase.com": "supabase",
-  "supabase.io": "supabase",
-  "vercel.com": "vercel",
-  "notion.so": "notion",
-  "notion.com": "notion",
-  "figma.com": "figma",
-  "linear.app": "linear",
-  "hubspot.com": "hubspot",
-  "twilio.com": "twilio",
-  "dropbox.com": "dropbox",
-  "servicenow.com": "servicenow",
-  "service-now.com": "servicenow",
-  "box.com": "box",
-};
+const DOMAIN_TO_SLUG = new Map<string, string>([
+  ["aws.amazon.com", "aws"],
+  ["amazonaws.com", "aws"],
+  ["azure.microsoft.com", "azure"],
+  ["azure.com", "azure"],
+  ["cloud.google.com", "gcp"],
+  ["googleapis.com", "gcp"],
+  ["cloudflare.com", "cloudflare"],
+  ["snowflake.com", "snowflake"],
+  ["snowflakecomputing.com", "snowflake"],
+  ["databricks.com", "databricks"],
+  ["slack.com", "slack"],
+  ["zoom.us", "zoom"],
+  ["zoom.com", "zoom"],
+  ["zoomgov.com", "zoom"],
+  ["openai.com", "openai"],
+  ["chatgpt.com", "openai"],
+  ["anthropic.com", "anthropic"],
+  ["claude.ai", "anthropic"],
+  ["github.com", "github"],
+  ["gitlab.com", "gitlab"],
+  ["atlassian.com", "atlassian"],
+  ["atlassian.net", "atlassian"],
+  ["datadoghq.com", "datadog"],
+  ["datadoghq.eu", "datadog"],
+  ["ddog-gov.com", "datadog"],
+  ["okta.com", "okta"],
+  ["salesforce.com", "salesforce"],
+  ["force.com", "salesforce"],
+  ["mongodb.com", "mongodb-atlas"],
+  ["supabase.com", "supabase"],
+  ["supabase.io", "supabase"],
+  ["vercel.com", "vercel"],
+  ["notion.so", "notion"],
+  ["notion.com", "notion"],
+  ["figma.com", "figma"],
+  ["linear.app", "linear"],
+  ["hubspot.com", "hubspot"],
+  ["twilio.com", "twilio"],
+  ["dropbox.com", "dropbox"],
+  ["servicenow.com", "servicenow"],
+  ["service-now.com", "servicenow"],
+  ["box.com", "box"],
+]);
 
-const NAME_ALIAS_TO_SLUG: Record<string, string> = {
-  "aws": "aws",
-  "amazon web services": "aws",
-  "amazon web services (aws)": "aws",
-  "aws govcloud": "aws",
-  "azure": "azure",
-  "microsoft azure": "azure",
-  "microsoft": "azure",
-  "gcp": "gcp",
-  "google cloud": "gcp",
-  "google cloud platform": "gcp",
-  "google cloud platform (gcp)": "gcp",
-  "cloudflare": "cloudflare",
-  "snowflake": "snowflake",
-  "databricks": "databricks",
-  "slack": "slack",
-  "govslack": "slack",
-  "zoom": "zoom",
-  "zoom video communications": "zoom",
-  "zoom for government": "zoom",
-  "openai": "openai",
-  "chatgpt": "openai",
-  "chatgpt enterprise": "openai",
-  "anthropic": "anthropic",
-  "claude": "anthropic",
-  "github": "github",
-  "github enterprise": "github",
-  "gitlab": "gitlab",
-  "atlassian": "atlassian",
-  "jira": "atlassian",
-  "confluence": "atlassian",
-  "datadog": "datadog",
-  "okta": "okta",
-  "salesforce": "salesforce",
-  "mongodb": "mongodb-atlas",
-  "mongodb atlas": "mongodb-atlas",
-  "supabase": "supabase",
-  "vercel": "vercel",
-  "notion": "notion",
-  "figma": "figma",
-  "linear": "linear",
-  "hubspot": "hubspot",
-  "twilio": "twilio",
-  "dropbox": "dropbox",
-  "servicenow": "servicenow",
-  "box": "box",
-};
+const NAME_ALIAS_TO_SLUG = new Map<string, string>([
+  ["aws", "aws"],
+  ["amazon web services", "aws"],
+  ["amazon web services (aws)", "aws"],
+  ["aws govcloud", "aws"],
+  ["azure", "azure"],
+  ["microsoft azure", "azure"],
+  ["gcp", "gcp"],
+  ["google cloud", "gcp"],
+  ["google cloud platform", "gcp"],
+  ["google cloud platform (gcp)", "gcp"],
+  ["cloudflare", "cloudflare"],
+  ["snowflake", "snowflake"],
+  ["databricks", "databricks"],
+  ["slack", "slack"],
+  ["govslack", "slack"],
+  ["zoom", "zoom"],
+  ["zoom video communications", "zoom"],
+  ["zoom for government", "zoom"],
+  ["openai", "openai"],
+  ["chatgpt", "openai"],
+  ["chatgpt enterprise", "openai"],
+  ["anthropic", "anthropic"],
+  ["claude", "anthropic"],
+  ["github", "github"],
+  ["github enterprise", "github"],
+  ["gitlab", "gitlab"],
+  ["atlassian", "atlassian"],
+  ["jira", "atlassian"],
+  ["confluence", "atlassian"],
+  ["datadog", "datadog"],
+  ["okta", "okta"],
+  ["salesforce", "salesforce"],
+  ["mongodb", "mongodb-atlas"],
+  ["mongodb atlas", "mongodb-atlas"],
+  ["supabase", "supabase"],
+  ["vercel", "vercel"],
+  ["notion", "notion"],
+  ["figma", "figma"],
+  ["linear", "linear"],
+  ["hubspot", "hubspot"],
+  ["twilio", "twilio"],
+  ["dropbox", "dropbox"],
+  ["servicenow", "servicenow"],
+  ["box", "box"],
+]);
 
 export const SAMPLE_VANTA_CSV = `Vendor,Domain,Category
 Amazon Web Services,aws.amazon.com,Cloud Infrastructure
@@ -399,15 +396,16 @@ function matchCuratedVendor(
 ): SaasVendor | null {
   const dom = normalizeDomain(row.domain);
   if (dom) {
-    if (DOMAIN_TO_SLUG[dom]) {
-      return ctx.vendorBySlug.get(DOMAIN_TO_SLUG[dom]!) ?? null;
+    const exactDomSlug = DOMAIN_TO_SLUG.get(dom);
+    if (exactDomSlug) {
+      return ctx.vendorBySlug.get(exactDomSlug) ?? null;
     }
-    // Check parent domain (e.g. us-east-1.console.aws.amazon.com -> aws.amazon.com / amazon.com)
     const parts = dom.split(".");
     for (let i = 1; i < parts.length - 1; i += 1) {
       const candidate = parts.slice(i).join(".");
-      if (DOMAIN_TO_SLUG[candidate]) {
-        return ctx.vendorBySlug.get(DOMAIN_TO_SLUG[candidate]!) ?? null;
+      const parentSlug = DOMAIN_TO_SLUG.get(candidate);
+      if (parentSlug) {
+        return ctx.vendorBySlug.get(parentSlug) ?? null;
       }
     }
   }
@@ -416,30 +414,60 @@ function matchCuratedVendor(
   if (ctx.vendorBySlug.has(rawLower)) {
     return ctx.vendorBySlug.get(rawLower)!;
   }
-  if (NAME_ALIAS_TO_SLUG[rawLower]) {
-    return ctx.vendorBySlug.get(NAME_ALIAS_TO_SLUG[rawLower]!) ?? null;
+  const rawAlias = NAME_ALIAS_TO_SLUG.get(rawLower);
+  if (rawAlias) {
+    return ctx.vendorBySlug.get(rawAlias) ?? null;
   }
 
   const norm = normalizeName(row.vendor);
-  if (NAME_ALIAS_TO_SLUG[norm]) {
-    return ctx.vendorBySlug.get(NAME_ALIAS_TO_SLUG[norm]!) ?? null;
+  const normAlias = NAME_ALIAS_TO_SLUG.get(norm);
+  if (normAlias) {
+    return ctx.vendorBySlug.get(normAlias) ?? null;
   }
 
-  for (const v of ctx.vendors) {
-    const vNorm = normalizeName(v.vendor);
-    if (norm && (vNorm === norm || vNorm.includes(norm) && norm.length >= 4)) {
-      return v;
+  if (norm.length >= 4) {
+    for (const v of ctx.vendors) {
+      if (normalizeName(v.vendor) === norm) {
+        return v;
+      }
     }
   }
   return null;
 }
+
+const GENERIC_NON_VENDOR_WORDS = new Set([
+  "cloud",
+  "platform",
+  "security",
+  "service",
+  "services",
+  "enterprise",
+  "government",
+  "federal",
+  "data",
+  "analytics",
+  "network",
+  "storage",
+  "server",
+  "email",
+  "office",
+  "suite",
+  "portal",
+  "management",
+  "solution",
+  "solutions",
+  "global",
+  "digital",
+  "public",
+  "private",
+]);
 
 function matchFedrampCatalog(
   row: GrcCsvInputRow,
   fedrampProducts: FedrampProduct[]
 ): FedrampProduct[] {
   const norm = normalizeName(row.vendor);
-  if (!norm || norm.length < 3) return [];
+  if (!norm || norm.length < 4 || GENERIC_NON_VENDOR_WORDS.has(norm)) return [];
 
   const exactCsp = fedrampProducts.filter((p) => normalizeName(p.csp) === norm);
   if (exactCsp.length > 0) return exactCsp;
@@ -447,6 +475,7 @@ function matchFedrampCatalog(
   const exactCso = fedrampProducts.filter((p) => normalizeName(p.cso) === norm);
   if (exactCso.length > 0) return exactCso;
 
+  if (norm.length < 5) return [];
   const wordRe = new RegExp(`(^|\\s)${norm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`);
   const partial = fedrampProducts.filter(
     (p) => wordRe.test(normalizeName(p.csp)) || wordRe.test(normalizeName(p.cso))
@@ -461,14 +490,29 @@ function evaluateCuratedVendor(
 ): GrcAuditedVendorRow {
   const traps: ComplianceTrapFlag[] = [];
   const fedStatusLower = v.fedramp_status.toLowerCase();
+  const isExplicitlyNotAuthorized = /\bnot\s+authorized\b|\bnone\b/i.test(fedStatusLower);
+  const isAuthorized = !isExplicitlyNotAuthorized && /\bauthorized\b/i.test(fedStatusLower);
+  const isPartnerOr20x = /partner-hosted|20x/i.test(fedStatusLower);
 
-  if (fedStatusLower.includes("ready") || fedStatusLower.includes("in process")) {
+  if (isExplicitlyNotAuthorized) {
+    traps.push({
+      code: "NO_FEDRAMP_AUTHORIZATION",
+      severity: "HIGH",
+      detail: `No active FedRAMP authorization (${v.fedramp_status}).`,
+    });
+  } else if (!isAuthorized && (fedStatusLower.includes("ready") || fedStatusLower.includes("in process"))) {
     traps.push({
       code: "FEDRAMP_NOT_AUTHORIZED",
       severity: "HIGH",
       detail: `Status is "${v.fedramp_status}" — NOT FedRAMP Authorized. Auditors reject Ready / In Process as an active authorization.`,
     });
-  } else if (!fedStatusLower.includes("authorized")) {
+  } else if (!isAuthorized && isPartnerOr20x) {
+    traps.push({
+      code: "FEDRAMP_NOT_AUTHORIZED",
+      severity: "MEDIUM",
+      detail: `Status is "${v.fedramp_status}" — verify direct FedRAMP Marketplace package or partner boundary inheritance.`,
+    });
+  } else if (!isAuthorized) {
     traps.push({
       code: "NO_FEDRAMP_AUTHORIZATION",
       severity: "HIGH",
@@ -476,7 +520,17 @@ function evaluateCuratedVendor(
     });
   }
 
-  if (v.fips_140_2_sunset_risk || v.fips_140_3_status === "fips_mode_unvalidated" || v.fips_140_3_status === "none") {
+  if (v.fips_140_3_status === "unverified") {
+    traps.push({
+      code: "FIPS_140_3_UNVERIFIED",
+      severity: "MEDIUM",
+      detail: v.fips_140_2_sunset_note,
+    });
+  } else if (
+    v.fips_140_3_status === "fips_mode_unvalidated" ||
+    v.fips_140_3_status === "none" ||
+    (v.fips_140_2_sunset_risk && v.fips_140_3_status !== "validated")
+  ) {
     traps.push({
       code: "FIPS_140_2_SUNSET_RISK",
       severity: "HIGH",
@@ -492,13 +546,17 @@ function evaluateCuratedVendor(
     });
   }
 
-  if (!v.hipaa_baa_available || /enterprise|business critical|add-on|exclude|custom/i.test(v.hipaa_baa_min_tier)) {
+  if (!v.hipaa_baa_available) {
     traps.push({
-      code: "HIPAA_BAA_ENTERPRISE_GATE",
-      severity: v.hipaa_baa_available ? "INFO" : "MEDIUM",
-      detail: v.hipaa_baa_available
-        ? `HIPAA BAA gated to ${v.hipaa_baa_min_tier} — confirm signed BAA covers all in-scope features.`
-        : `HIPAA BAA not offered (${v.hipaa_baa_min_tier}).`,
+      code: "HIPAA_BAA_TIER_GATE",
+      severity: "MEDIUM",
+      detail: `HIPAA BAA not offered (${v.hipaa_baa_min_tier}).`,
+    });
+  } else if (/\b(enterprise|business critical|add-on|custom)\b/i.test(v.hipaa_baa_min_tier)) {
+    traps.push({
+      code: "HIPAA_BAA_TIER_GATE",
+      severity: "INFO",
+      detail: `HIPAA BAA gated to ${v.hipaa_baa_min_tier} — confirm signed BAA covers all in-scope features.`,
     });
   }
 
@@ -601,7 +659,7 @@ function evaluateFedrampCatalogVendor(
     boundary_caveat: `Confirm tenant resides inside authorized CSO "${primary.cso}" (${primary.deployment_model}).`,
     trap_flags: traps,
     primary_source_urls: matches.map((m) => m.marketplace_url),
-    audit_verdict: hasHigh ? "FAIL_GAPS" : hasMedium ? "CONDITIONAL_TRAPS" : "CONDITIONAL_TRAPS",
+    audit_verdict: hasHigh ? "FAIL_GAPS" : hasMedium ? "CONDITIONAL_TRAPS" : "PASS",
     verified_at: verifiedAt,
   };
 }
@@ -1064,7 +1122,7 @@ Ingest a Vanta or Drata Vendor Export CSV (\`Vendor,Domain,Category\`) with zero
   <ol style="margin:8px 0 0 18px;padding:0">
     <li><strong>Exact UTC Timestamp &amp; Ed25519 Cryptographic Receipt:</strong> Independently verifiable at <code>specverify.dev/verify/…</code> with payload &amp; dataset SHA-256 hashes.</li>
     <li><strong>Clickable Primary-Source Provenance:</strong> Direct FedRAMP Marketplace Package IDs (<code>FR…</code>) and NIST CMVP / vendor trust URLs.</li>
-    <li><strong>Automated Compliance Trap Flags:</strong> Flags <code>FEDRAMP_NOT_AUTHORIZED</code> (Ready/In Process), <code>FIPS_140_2_SUNSET_RISK</code>, <code>GOVCLOUD_BOUNDARY_REQUIRED</code>, and <code>HIPAA_BAA_ENTERPRISE_GATE</code>.</li>
+    <li><strong>Automated Compliance Trap Flags:</strong> Flags <code>FEDRAMP_NOT_AUTHORIZED</code> (Ready/In Process), <code>NO_FEDRAMP_AUTHORIZATION</code>, <code>FIPS_140_2_SUNSET_RISK</code>, <code>FIPS_140_3_UNVERIFIED</code>, <code>GOVCLOUD_BOUNDARY_REQUIRED</code>, and <code>HIPAA_BAA_TIER_GATE</code>.</li>
     <li><strong>Deterministic Diff History:</strong> Live monitoring cadence &amp; revocation count pulled from <code>fedramp-changelog.json</code>.</li>
   </ol>
 </div>`;
@@ -1158,7 +1216,15 @@ Ingest a Vanta or Drata Vendor Export CSV (\`Vendor,Domain,Category\`) with zero
         csvText = await fileObj.text();
       } else {
         const pasted = fd.get("csv");
-        if (typeof pasted === "string") csvText = pasted;
+        if (typeof pasted === "string") {
+          if (new TextEncoder().encode(pasted).byteLength > MAX_CSV_BODY_BYTES) {
+            return new Response(
+              JSON.stringify({ error: "CSV payload exceeds 256 KB limit.", code: "PAYLOAD_TOO_LARGE" }),
+              { status: 413, headers: securityHeaders("application/json; charset=utf-8", "no-store") }
+            );
+          }
+          csvText = pasted;
+        }
       }
       const fw = fd.get("framework");
       if (typeof fw === "string" && fw.trim()) framework = fw.trim().slice(0, 80);

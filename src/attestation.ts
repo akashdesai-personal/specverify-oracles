@@ -717,9 +717,10 @@ function renderVerificationHtml(result: VerificationResult, origin: string): str
   let claimsHtml = "";
   if (result.payload) {
     const p = result.payload;
+    const safeSourceUrls = p.primary_source_urls.filter((u) => /^https?:\/\//i.test(u));
     const sourcesHtml =
-      p.primary_source_urls.length > 0
-        ? `<ul>${p.primary_source_urls
+      safeSourceUrls.length > 0
+        ? `<ul>${safeSourceUrls
             .map(
               (u) =>
                 `<li><a href="${escapeHtml(u)}" rel="noopener noreferrer" target="_blank">${escapeHtml(u)}</a></li>`

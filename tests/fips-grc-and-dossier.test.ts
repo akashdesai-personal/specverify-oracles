@@ -6,6 +6,7 @@ import {
   handleFipsDeliverDossierRequest,
   handleFipsStripeWebhook,
   signFipsFreeCookieToken,
+  verifyFipsFreeCookieToken,
 } from "../src/fips-dossier";
 import { SAMPLE_VANTA_CSV } from "../src/fips-grc-import";
 import saasDataRaw from "../data/saas-compliance.json";
@@ -288,11 +289,12 @@ describe("Freemium Print-Ready Audit Dossier & $49 Stripe Checkout (fips.specver
       new Response(
         JSON.stringify({
           id: "cs_test_paid_999",
+          mode: "payment",
           status: "complete",
           payment_status: "paid",
           currency: "usd",
           amount_subtotal: FIPS_DOSSIER_PRICE_CENTS,
-          metadata: { vendors: "aws,okta" },
+          metadata: { product: "fips_dossier_v1", vendors: "aws,okta" },
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
@@ -392,5 +394,58 @@ describe("Freemium Print-Ready Audit Dossier & $49 Stripe Checkout (fips.specver
     expect(robots).toContain("Disallow: /api/checkout");
     expect(robots).toContain("Disallow: /webhooks/");
     expect(await signFipsFreeCookieToken("secret", 1700000000)).toMatch(/^v1\.1700000000\.[a-f0-9]{64}$/);
+  });
+
+  it("Adversarial audit regressions: CSP form-action, Not Authorized trap, substring false positives, /api/v1/address cache poisoning, HEAD/expiry, schema", async () => {
+    // 1. CRITICAL #1: CSP form-action allows checkout.stripe.com on Stripe-enabled upgrade gate
+    const freshCookie = await signFipsFreeCookieToken("fips-specverify-free-cookie-v1");
+    const gateRes = await fetchWorker(
+      "https://fips.specverify.dev/dossier/free?vendors=aws",
+      { headers: { Cookie: `sv_fips_free_used=${freshCookie}` } },
+      { STRIPE_SECRET_KEY: "sk_test_123" }
+    );
+    expect(gateRes.headers.get("Content-Security-Policy")).toContain("https://checkout.stripe.com");
+
+    // 2. CRITICAL #2 & HIGH #4: "Not Authorized" flags NO_FEDRAMP_AUTHORIZATION; ambiguous strings/domains do NOT false-match
+    const edgeCsv = [
+      "Vendor,Domain,Category",
+      "Vercel,vercel.com,Frontend",
+      "Cloud,mail.google.com,Email",
+      "Amazon Retail,www.amazon.com,Shopping",
+      "constructor,unknown.example,Other",
+      "Google Cloud Platform,cloud.google.com,Cloud",
+    ].join("\n");
+    const grcRes = await fetchWorker("https://fips.specverify.dev/api/v1/grc-import", {
+      method: "POST",
+      headers: { "Content-Type": "text/csv" },
+      body: edgeCsv,
+    });
+    const grc = (await grcRes.json()) as {
+      results: Array<{ input_vendor: string; match_tier: string; trap_flags: Array<{ code: string; severity: string }> }>;
+    };
+    const vercel = grc.results.find((r) => r.input_vendor === "Vercel");
+    expect(vercel?.trap_flags.map((f) => f.code)).toContain("NO_FEDRAMP_AUTHORIZATION");
+    expect(grc.results.find((r) => r.input_vendor === "Cloud")?.match_tier).toBe("unmatched");
+    expect(grc.results.find((r) => r.input_vendor === "Amazon Retail")?.match_tier).toBe("unmatched");
+    expect(grc.results.find((r) => r.input_vendor === "constructor")?.match_tier).toBe("unmatched");
+    const gcp = grc.results.find((r) => r.input_vendor === "Google Cloud Platform");
+    expect(gcp?.trap_flags.some((f) => f.code === "FIPS_140_2_SUNSET_RISK" && f.severity === "HIGH")).toBe(false);
+
+    // 3. CRITICAL #3: /api/v1/address MUST NOT emit s-maxage on Vary: Accept negotiated responses
+    const addrRes = await fetchWorker("https://codes.specverify.dev/api/v1/address?q=Austin,+TX");
+    expect(addrRes.headers.get("Vary")).toContain("Accept");
+    expect(addrRes.headers.get("Cache-Control")).not.toContain("s-maxage");
+
+    // 4. HIGH #6: HEAD /dossier/free does NOT burn cookie; expired cookie token rejected
+    const headRes = await fetchWorker("https://fips.specverify.dev/dossier/free?vendors=aws", { method: "HEAD" });
+    expect(headRes.status).toBe(200);
+    expect(headRes.headers.get("Set-Cookie")).toBeNull();
+    const expired = await signFipsFreeCookieToken("secret", 1000);
+    expect(await verifyFipsFreeCookieToken(expired, "secret")).toBe(false);
+
+    // 5. MEDIUM #16: All 27 curated vendors have boolean fedramp_govcloud_required
+    for (const v of VENDORS) {
+      expect(typeof v.fedramp_govcloud_required).toBe("boolean");
+    }
   });
 });

@@ -29,7 +29,8 @@ function resolveHostKind(url: URL): HostKind {
 function isSingleFormatPath(normPath: string): boolean {
   if (normPath.endsWith(".md")) return true;
   if (normPath.startsWith("/.well-known/")) return true;
-  if (normPath.startsWith("/api/v1/")) return true;
+  // /api/v1/address honors Accept: text/markdown, so it MUST NOT be treated as single-format CDN-cacheable
+  if (normPath.startsWith("/api/v1/") && normPath !== "/api/v1/address") return true;
   if (normPath === "/mcp") return true;
   if (
     normPath === "/robots.txt" ||

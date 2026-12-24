@@ -44,7 +44,7 @@ const ALLOWED_AI_AND_SEARCH_BOTS = [
   "Bingbot",
 ] as const;
 
-const LASTMOD_DATE = "2026-12-23";
+const LASTMOD_DATE = "2026-12-24";
 const LEGAL_DISCLAIMER =
   "Informational reference only; not legal, regulatory, cryptographic certification, architectural, or engineering advice. Always confirm final requirements directly with the relevant vendor, Authority Having Jurisdiction (AHJ), or qualified counsel.";
 
@@ -390,6 +390,37 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
       },
       servers: [{ url: origin }],
       paths: {
+        "/api/v1/grc-import": {
+          post: {
+            operationId: "auditVendorCsv",
+            summary: "Ingest a Vanta, Drata, Secureframe, or spreadsheet Vendor CSV (Vendor,Domain,Category) and return auditor-grade FedRAMP/FIPS/HIPAA verdicts, trap flags, diff history, and an Ed25519 attestation receipt",
+            parameters: [
+              { name: "format", in: "query", schema: { type: "string", enum: ["json", "csv"] } },
+              { name: "framework", in: "query", schema: { type: "string" } },
+            ],
+            requestBody: {
+              required: true,
+              content: {
+                "text/csv": { schema: { type: "string" } },
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      csv: { type: "string" },
+                      framework: { type: "string" },
+                    },
+                    required: ["csv"],
+                  },
+                },
+              },
+            },
+            responses: {
+              "200": { description: "Structured audit report (JSON) or enriched CSV download" },
+              "400": { description: "Empty or malformed CSV input" },
+              "413": { description: "Payload exceeds 256 KB limit" },
+            },
+          },
+        },
         "/api/v1/query": {
           get: {
             operationId: "queryFipsVendors",
@@ -543,6 +574,37 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
       },
       servers: [{ url: origin }],
       paths: {
+        "/api/v1/grc-import": {
+          post: {
+            operationId: "auditVendorCsv",
+            summary: "Ingest a Vanta, Drata, Secureframe, or spreadsheet Vendor CSV (Vendor,Domain,Category) and return auditor-grade FedRAMP/FIPS/HIPAA verdicts, trap flags, diff history, and an Ed25519 attestation receipt",
+            parameters: [
+              { name: "format", in: "query", schema: { type: "string", enum: ["json", "csv"] } },
+              { name: "framework", in: "query", schema: { type: "string" } },
+            ],
+            requestBody: {
+              required: true,
+              content: {
+                "text/csv": { schema: { type: "string" } },
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      csv: { type: "string" },
+                      framework: { type: "string" },
+                    },
+                    required: ["csv"],
+                  },
+                },
+              },
+            },
+            responses: {
+              "200": { description: "Structured audit report (JSON) or enriched CSV download" },
+              "400": { description: "Empty or malformed CSV input" },
+              "413": { description: "Payload exceeds 256 KB limit" },
+            },
+          },
+        },
         "/api/v1/query": {
           get: {
             operationId: "queryBuildingCodes",

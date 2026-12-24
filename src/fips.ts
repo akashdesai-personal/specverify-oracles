@@ -2662,7 +2662,7 @@ ${renderDossierCta(selected)}`;
 
     const body = `<div class="crumb"><a href="/">Home</a> / Early Access Dossier Request</div>
 <h1>$49 Timestamped Primary-Source Vendor Security &amp; FIPS 140-3 Due-Diligence PDF <span class="badge b-info">Early Access · $0 Today</span></h1>
-<p><strong>Honest disclosure:</strong> This product is currently in <strong>early-access demand validation ($0 charged)</strong>. There is no checkout, no payment collection, and no email database storing waitlist addresses. Submitting this form records anonymized vendor demand only. For direct launch updates or custom audit packets, email <a href="mailto:editorial@specverify.dev?subject=FIPS%20Dossier%20Early%20Access">editorial@specverify.dev</a>.</p>
+<p><strong>Honest disclosure:</strong> Use this form for <strong>custom enterprise packets or $0 early-access demand tracking</strong> (zero payment is collected on this page and no email address is stored in a database). Want an instant print-ready packet right now? Try our <a href="/dossier/free">1st Free Sample Audit Dossier</a> or <a href="/grc-import">Bulk Vendor CSV Auditor</a>. For direct custom inquiries, email <a href="mailto:editorial@specverify.dev?subject=FIPS%20Dossier%20Early%20Access">editorial@specverify.dev</a>.</p>
 ${confirmHtml}
 <form class="card" method="POST" action="/dossier-request" style="max-width:620px">
   <div style="position:absolute;left:-9999px;opacity:0" aria-hidden="true">
@@ -2739,7 +2739,7 @@ ${confirmHtml}
 <h1>Privacy Policy</h1>
 <div class="card">
   <p>SpecVerify FIPS serves static server-rendered compliance pages with <strong>zero client-side advertising trackers, zero third-party cookies, and zero client JavaScript</strong>.</p>
-  <p>Standard edge request telemetry (timestamp, path, HTTP status, user-agent class) is processed via Cloudflare Workers Observability solely for reliability and abuse shielding. Voluntary submissions to <code>/dossier-request</code> log aggregate demand metadata (vendor slug and timestamp) without collecting payment details.</p>
+  <p>Standard edge request telemetry (timestamp, path, HTTP status, traffic class) is processed via Cloudflare Workers Observability solely for reliability and abuse shielding. Voluntary submissions to <code>/dossier-request</code> log aggregate demand metadata (vendor slug and timestamp) without storing email addresses or payment details. Generating a free sample dossier at <code>/dossier/free</code> sets a single functional, HttpOnly first-party cookie (<code>sv_fips_free_used</code>, 30-day TTL) to track sample usage — zero advertising or cross-site tracking cookies are used. Optional paid dossier purchases are processed directly by Stripe Checkout (<code>stripe.com</code>). CSV files uploaded or pasted into <code>/grc-import</code> or <code>/api/v1/grc-import</code> are evaluated in-memory and never stored on disk or logged.</p>
   <p>Last updated: ${VERIFIED_AT}.</p>
 </div>`;
     return htmlResponse(
