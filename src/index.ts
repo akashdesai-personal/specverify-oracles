@@ -70,8 +70,13 @@ function decorateResponse(
     }
   }
 
-  // Enforce no-store on all error responses and /dossier-request (anti-cache-poisoning invariant)
-  if (response.status >= 400 || normPath === "/dossier-request") {
+  // Enforce no-store on all error responses and transactional dossier/checkout/webhook routes
+  const isTransactional =
+    normPath === "/dossier-request" ||
+    normPath.startsWith("/dossier/") ||
+    normPath === "/api/checkout" ||
+    normPath.startsWith("/webhooks/");
+  if (response.status >= 400 || isTransactional) {
     headers.set("Cache-Control", "no-store");
   }
 
@@ -90,7 +95,7 @@ function decorateResponse(
       headers.set("Vary", `${existingVary}, Accept`);
     }
     const cc = (headers.get("Cache-Control") || "").toLowerCase();
-    if (response.status < 400 && normPath !== "/dossier-request" && cc !== "no-store" && (cc.includes("s-maxage") || cc.includes("public"))) {
+    if (response.status < 400 && !isTransactional && cc !== "no-store" && (cc.includes("s-maxage") || cc.includes("public"))) {
       headers.set("Cache-Control", CACHE_CONTROL_NEGOTIATED);
     }
   }
@@ -103,7 +108,7 @@ function decorateResponse(
       `<${origin}/mcp>; rel="mcp-server"`,
     ];
     const ct = (headers.get("Content-Type") || "").toLowerCase();
-    if (response.status === 200 && ct.includes("text/html") && normPath !== "/dossier-request") {
+    if (response.status === 200 && ct.includes("text/html") && !isTransactional) {
       const cleanPath = url.pathname.replace(/\/+$/, "") || "";
       const mdPath = cleanPath === "" ? "/index.md" : `${cleanPath}.md`;
       links.unshift(`<${origin}${mdPath}>; rel="alternate"; type="text/markdown"`);

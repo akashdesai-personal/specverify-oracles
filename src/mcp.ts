@@ -285,7 +285,7 @@ export async function handleMcpRequest(
         return jsonRpcSuccess(id, normalizeToolResult(rawResult));
       }
       if (fipsNames.has(toolName)) {
-        const rawResult = await callFipsMcpTool(toolName, toolArgs);
+        const rawResult = await callFipsMcpTool(toolName, toolArgs, env);
         return jsonRpcSuccess(id, normalizeToolResult(rawResult));
       }
       if (codesNames.has(toolName)) {

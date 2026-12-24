@@ -12,6 +12,14 @@ import {
 import { handleFipsTrapRequest, getFipsTrapSitemapPaths } from "./traps";
 import { handleFipsChangelogRequest, getLatestFedrampSha256 } from "./changelog";
 import { createAttestation, getCachedDatasetSha256 } from "./attestation";
+import {
+  classifyTraffic,
+  handleFipsCheckoutPost,
+  handleFipsDeliverDossierRequest,
+  handleFipsFreeDossierRequest,
+  handleFipsStripeWebhook,
+} from "./fips-dossier";
+import { handleFipsGrcImportRequest, runGrcCsvAudit } from "./fips-grc-import";
 
 export type Fips140_3Status =
   | "validated"
@@ -500,6 +508,7 @@ function renderShell(opts: {
     { key: "fedramp", label: "FedRAMP", href: "/fedramp" },
     { key: "solver", label: "Solver", href: "/solver" },
     { key: "compare", label: "Compare", href: "/compare" },
+    { key: "grc-import", label: "CSV Audit", href: "/grc-import" },
     { key: "about", label: "About", href: "/about" },
     { key: "contact", label: "Contact", href: "/contact" },
   ];
@@ -1289,12 +1298,22 @@ function renderFilterForm(action: string, f: SolverFilters): string {
 </form>`;
 }
 
-function renderDossierCta(vendorSlug?: string): string {
-  const qs = vendorSlug ? `?vendor=${encodeURIComponent(vendorSlug)}` : "";
+function renderDossierCta(vendorOrList?: string | string[]): string {
+  const list = Array.isArray(vendorOrList)
+    ? vendorOrList.filter(Boolean)
+    : vendorOrList
+      ? [vendorOrList]
+      : [];
+  const primarySlug = list[0];
+  const freeQs = list.length > 0 ? `?vendors=${encodeURIComponent(list.join(","))}` : "";
+  const reqQs = primarySlug ? `?vendor=${encodeURIComponent(primarySlug)}` : "";
   return `<div class="cta-box">
-  <h3>$49 Timestamped Primary-Source Vendor Security &amp; FIPS 140-3 Due-Diligence PDF (Early Access)</h3>
-  <p>Need an audit-ready PDF packet with archived NIST CMVP certificates, FedRAMP Marketplace extracts, HIPAA BAA tier citations, and procurement redlines? Join the early-access list — $0 charged today.</p>
-  <a class="btn" href="/dossier-request${qs}">Request Early Access ($0)</a>
+  <h3>Audit-Ready Vendor Security &amp; FIPS 140-3 Due-Diligence Dossier (1st Free · $49 Repeat)</h3>
+  <p>Generate an instant, print-ready PDF packet with archived NIST CMVP FIPS 140-3 citations, FedRAMP Marketplace records, HIPAA BAA plan gates, procurement redlines, and an Ed25519 cryptographic attestation receipt.</p>
+  <div class="btn-row">
+    <a class="btn" href="/dossier/free${freeQs}">Generate Free Sample Dossier (1st Free)</a>
+    <a class="btn btn-ghost" href="/dossier-request${reqQs}">Request $0 Early Access / Custom Packet</a>
+  </div>
 </div>`;
 }
 
@@ -1305,6 +1324,7 @@ export function getFipsSitemapPaths(): string[] {
     "/fedramp",
     "/solver",
     "/compare",
+    "/grc-import",
     "/changelog",
     ...getFipsTrapSitemapPaths(),
     "/about",
@@ -1387,13 +1407,27 @@ export function getFipsMcpTools(): Array<{
         },
       },
     },
+    {
+      name: "fips_audit_vendor_csv",
+      description:
+        "Ingest a Vanta, Drata, Secureframe, or spreadsheet Vendor CSV (Vendor,Domain,Category) and return auditor-grade FedRAMP, FIPS 140-3, HIPAA BAA verdicts, automated compliance trap flags, deterministic diff history, and an Ed25519 attestation receipt.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          csv: { type: "string", description: "Raw CSV text with Vendor,Domain,Category columns (up to 250 rows)" },
+          framework: { type: "string", description: "Optional target compliance framework label" },
+        },
+        required: ["csv"],
+      },
+    },
   ];
 }
 
-export function callFipsMcpTool(
+export async function callFipsMcpTool(
   name: string,
-  args: Record<string, unknown> = {}
-): { content: Array<{ type: "text"; text: string }>; isError?: boolean } {
+  args: Record<string, unknown> = {},
+  env: Record<string, string | undefined> = {}
+): Promise<{ content: Array<{ type: "text"; text: string }>; isError?: boolean }> {
   const wrap = (payload: unknown, isError = false) => ({
     content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }],
     ...(isError ? { isError: true } : {}),
@@ -1490,6 +1524,27 @@ export function callFipsMcpTool(
       snapshot_verified_at: FEDRAMP.meta.verified_at,
       results: filtered.slice(0, limit),
     });
+  }
+
+  if (name === "fips_audit_vendor_csv") {
+    const csv = typeof args.csv === "string" ? args.csv : "";
+    if (!csv.trim()) {
+      return wrap({ error: "Provide a non-empty 'csv' string (Vendor,Domain,Category)." }, true);
+    }
+    const framework =
+      typeof args.framework === "string" && args.framework.trim()
+        ? args.framework.trim().slice(0, 80)
+        : "FedRAMP + FIPS 140-3 + HIPAA";
+    const report = await runGrcCsvAudit(csv, framework, {
+      origin: env.FIPS_ORIGIN || DEFAULT_ORIGIN,
+      verifiedAt: VERIFIED_AT,
+      vendors: VENDORS,
+      vendorBySlug: VENDOR_BY_SLUG,
+      fedrampProducts: FEDRAMP.products,
+      fedrampById: FEDRAMP_BY_ID,
+      env,
+    });
+    return wrap(report);
   }
 
   return wrap(
@@ -1703,6 +1758,50 @@ export async function handleFipsRequest(
 
   const changelogRes = handleFipsChangelogRequest(request, url);
   if (changelogRes) return changelogRes;
+
+  // Bulk Vendor CSV Importer (Vanta / Drata / Spreadsheet -> Auditor-Grade Evidence Packet)
+  if (
+    trimmedPath === "/grc-import" ||
+    trimmedPath === "/grc-import.md" ||
+    trimmedPath === "/api/v1/grc-import"
+  ) {
+    return handleFipsGrcImportRequest(request, url, {
+      origin,
+      verifiedAt: VERIFIED_AT,
+      vendors: VENDORS,
+      vendorBySlug: VENDOR_BY_SLUG,
+      fedrampProducts: FEDRAMP.products,
+      fedrampById: FEDRAMP_BY_ID,
+      env,
+    });
+  }
+
+  // Freemium print-ready Audit Dossier + $49 Stripe Checkout routes
+  if (
+    pathname === "/dossier/free" ||
+    pathname === "/dossier/deliver" ||
+    pathname === "/api/checkout" ||
+    pathname === "/webhooks/stripe"
+  ) {
+    const dossierCtx = {
+      origin,
+      verifiedAt: VERIFIED_AT,
+      vendors: VENDORS,
+      vendorBySlug: VENDOR_BY_SLUG,
+      fedrampById: FEDRAMP_BY_ID,
+      env,
+    };
+    if (pathname === "/dossier/free") {
+      return handleFipsFreeDossierRequest(request, url, dossierCtx);
+    }
+    if (pathname === "/dossier/deliver") {
+      return handleFipsDeliverDossierRequest(request, url, dossierCtx);
+    }
+    if (pathname === "/api/checkout") {
+      return handleFipsCheckoutPost(request, dossierCtx);
+    }
+    return handleFipsStripeWebhook(request, dossierCtx);
+  }
 
   // API: /api/v1/query
   if (pathname === "/api/v1/query") {
@@ -2483,7 +2582,7 @@ ${renderDossierCta()}`;
 <tbody>${bodyRows}</tbody>
 </table></div>
 <p class="meta">Programmatic delta-only API: <code>POST /api/v1/compare</code> with <code>{"vendors": ${escapeHtml(JSON.stringify(selected))}}</code></p>
-${renderDossierCta(selected[0])}`;
+${renderDossierCta(selected)}`;
     return htmlResponse(
       renderShell({
         title: `Compare ${cmp.vendors.map((v) => v.vendor).join(" vs ")} — SpecVerify FIPS`,
@@ -2543,6 +2642,7 @@ ${renderDossierCta(selected[0])}`;
           vendor: safeVendorSlug,
           has_org: Boolean(org),
           has_notes: Boolean(notes),
+          traffic_class: classifyTraffic(request),
           ts: new Date().toISOString(),
         })
       );

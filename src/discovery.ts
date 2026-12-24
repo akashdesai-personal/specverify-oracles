@@ -14,6 +14,9 @@ export interface Env {
   INDEXNOW_KEY_FIPS?: string;
   INDEXNOW_KEY_CODES?: string;
   ATTESTATION_PRIVATE_JWK?: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  DOSSIER_COOKIE_SECRET?: string;
   [key: string]: string | undefined;
 }
 
@@ -60,9 +63,12 @@ export function resolveIndexNowKey(hostKind: HostKind, env: Env): string {
 export function buildRobotsTxt(hostKind: HostKind, env: Env): string {
   const origin = resolveOrigin(hostKind, env);
   const blocks = ALLOWED_AI_AND_SEARCH_BOTS.map(
-    (bot) => `User-agent: ${bot}\nAllow: /\nDisallow: /dossier-request\nDisallow: /go/`
+    (bot) =>
+      `User-agent: ${bot}\nAllow: /\nDisallow: /dossier-request\nDisallow: /dossier/\nDisallow: /api/checkout\nDisallow: /webhooks/\nDisallow: /go/`
   );
-  blocks.push("User-agent: *\nAllow: /\nDisallow: /dossier-request\nDisallow: /go/");
+  blocks.push(
+    "User-agent: *\nAllow: /\nDisallow: /dossier-request\nDisallow: /dossier/\nDisallow: /api/checkout\nDisallow: /webhooks/\nDisallow: /go/"
+  );
   return `${blocks.join("\n\n")}\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
 
@@ -78,6 +84,8 @@ export function buildLlmsTxt(hostKind: HostKind, env: Env): string {
 - Deterministic Query API: ${origin}/api/v1/query
 - Single-Round-Trip Requirement Solver (with Ed25519 signed attestation): ${origin}/api/v1/solve
 - Multi-Vendor Delta Comparison: POST ${origin}/api/v1/compare
+- Bulk Vendor CSV Audit (Vanta / Drata / Spreadsheet): ${origin}/grc-import (and POST ${origin}/api/v1/grc-import)
+- Print-Ready Audit Dossier (1st Free, $49 Repeat): ${origin}/dossier/free?vendors=aws,snowflake
 - Nightly FedRAMP Marketplace Diff API: ${origin}/api/v1/diff
 - Human & Markdown Diff Ledger: ${origin}/changelog (${origin}/changelog.md)
 - FedRAMP Diff RSS 2.0 Feed: ${origin}/rss.xml
