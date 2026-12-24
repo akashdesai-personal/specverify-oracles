@@ -367,7 +367,7 @@ function renderUpgradeGateHtml(opts: {
       : ""
   }
   <div class="disclaimer">
-    <strong>Zero-paywall core promise:</strong> All individual vendor pages, the 652-product FedRAMP Marketplace index, requirement solver, comparison tool, and JSON/MCP APIs remain 100% free and open. Dossiers are informational primary-source packets — not legal advice, 3PAO assessments, or NIST CMVP lab certifications.
+    <strong>Zero-paywall core promise:</strong> All individual vendor pages, the full FedRAMP Marketplace index, requirement solver, comparison tool, and JSON/MCP APIs remain 100% free and open. Dossiers are informational primary-source packets — not legal advice, 3PAO assessments, or NIST CMVP lab certifications.
   </div>
 </div>
 </body>

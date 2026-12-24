@@ -78,7 +78,7 @@ export function buildLlmsTxt(hostKind: HostKind, env: Env): string {
   if (hostKind === "fips") {
     return `# FIPS & SaaS Compliance Index (fips.specverify.dev)
 
-> Primary-source Enterprise SaaS & Cryptography Compliance Index covering 652 official FedRAMP Marketplace products, GovRAMP status, NIST CMVP FIPS 140-3 validation post-Sept-21-2026 FIPS 140-2 Historical move, and HIPAA BAA plan-tier requirements.
+> Primary-source Enterprise SaaS & Cryptography Compliance Index covering ${FIPS_META.fedramp_total} official FedRAMP Marketplace products, GovRAMP status, NIST CMVP FIPS 140-3 validation post-Sept-21-2026 FIPS 140-2 Historical move, and HIPAA BAA plan-tier requirements.
 
 ## Key Machine Endpoints
 - Deterministic Query API: ${origin}/api/v1/query
@@ -103,7 +103,7 @@ export function buildLlmsTxt(hostKind: HostKind, env: Env): string {
 - Compact token-efficient solver JSON: \`${origin}/api/v1/solve?format=compact&fedramp=high&fips=validated\`
 
 ## Primary Sources
-- FedRAMP Marketplace Official Dataset (652 normalized products)
+- FedRAMP Marketplace Official Dataset (${FIPS_META.fedramp_total} normalized products)
 - NIST Cryptographic Module Validation Program (CMVP) FIPS 140-3 & Sept 21, 2026 FIPS 140-2 Sunset
 - GovRAMP (formerly StateRAMP) Authorized Product List
 - Official Vendor Trust Centers & HIPAA BAA Documentation
@@ -275,6 +275,7 @@ export function buildWellKnownMcpJson(
         query: `${origin}/api/v1/query`,
         solve: `${origin}/api/v1/solve`,
         compare: `${origin}/api/v1/compare`,
+        grc_import: `${origin}/api/v1/grc-import`,
         diff: `${origin}/api/v1/diff`,
         jwks: `${origin}/.well-known/specverify-jwks.json`,
         openapi: `${origin}/openapi.json`,
@@ -386,7 +387,7 @@ export function buildOpenApiJson(hostKind: HostKind, env: Env): Record<string, u
         title: "SpecVerify FIPS & Enterprise SaaS Compliance API",
         version: "1.0.0",
         description:
-          "Deterministic primary-source API for FedRAMP Marketplace (652 products), GovRAMP, NIST CMVP FIPS 140-3 post-Sept-21-2026 sunset status, and HIPAA BAA tier requirements.",
+          `Deterministic primary-source API for FedRAMP Marketplace (${FIPS_META.fedramp_total} products), GovRAMP, NIST CMVP FIPS 140-3 post-Sept-21-2026 sunset status, and HIPAA BAA tier requirements.`,
       },
       servers: [{ url: origin }],
       paths: {

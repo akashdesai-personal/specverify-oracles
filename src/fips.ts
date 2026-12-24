@@ -1367,10 +1367,11 @@ export function getFipsMcpTools(): Array<{
       inputSchema: {
         type: "object",
         properties: {
-          fedramp: { type: "string", enum: ["any", "required", "high", "moderate", "20x", "none"] },
-          fips: { type: "string", enum: ["any", "validated", "govcloud_ok", "no_sunset_risk"] },
+          fedramp: { type: "string", enum: ["any", "required", "high", "moderate", "low", "li-saas", "20x", "none"] },
+          fips: { type: "string", enum: ["any", "validated", "strict", "govcloud_ok", "no_sunset_risk"] },
           hipaa: { type: "string", enum: ["any", "required", "no_baa"] },
           govramp: { type: "string", enum: ["any", "required"] },
+          govcloud_ok: { type: "string", enum: ["any", "true", "false"] },
           category: { type: "string" },
           q: { type: "string" },
           compact: { type: "boolean" },
@@ -1396,7 +1397,7 @@ export function getFipsMcpTools(): Array<{
     },
     {
       name: "fips_search_fedramp",
-      description: "Search all 652 official FedRAMP Marketplace products (normalized from GitHub Marketplace data.json).",
+      description: `Search all ${FEDRAMP.products.length} official FedRAMP Marketplace products (normalized from GitHub Marketplace data.json).`,
       inputSchema: {
         type: "object",
         properties: {
@@ -1414,7 +1415,7 @@ export function getFipsMcpTools(): Array<{
       inputSchema: {
         type: "object",
         properties: {
-          csv: { type: "string", description: "Raw CSV text with Vendor,Domain,Category columns (up to 250 rows)" },
+          csv: { type: "string", description: "Raw CSV text with Vendor,Domain,Category columns (up to 64 KB via MCP; use POST /api/v1/grc-import for larger CSVs up to 256 KB / 250 rows)" },
           framework: { type: "string", description: "Optional target compliance framework label" },
         },
         required: ["csv"],
@@ -1566,7 +1567,7 @@ function renderNotFound(origin: string, pathname: string, suggestionLinks?: stri
   const body = `<h1>404 — Not Found</h1>
 <p>No compliance record exists at <code>${escapeHtml(pathname)}</code>.</p>
 ${suggestionsHtml}
-<p><a class="btn" href="/solver">Open Compliance Solver</a> <a class="btn btn-ghost" href="/fedramp">Search 652 FedRAMP Products</a></p>`;
+<p><a class="btn" href="/solver">Open Compliance Solver</a> <a class="btn btn-ghost" href="/fedramp">Search ${FEDRAMP.products.length} FedRAMP Products</a></p>`;
   return htmlResponse(
     renderShell({
       title: "404 Not Found — SpecVerify FIPS",
@@ -1616,6 +1617,8 @@ export function buildFipsLlmsFullTxt(origin: string): string {
     `- **Query API:** ${cleanOrigin}/api/v1/query`,
     `- **Requirement Solver (with Ed25519 attestation):** ${cleanOrigin}/api/v1/solve`,
     `- **Multi-Vendor Delta Compare:** POST ${cleanOrigin}/api/v1/compare`,
+    `- **Bulk Vendor CSV Audit (Vanta / Drata / Spreadsheet):** ${cleanOrigin}/grc-import (and POST ${cleanOrigin}/api/v1/grc-import)`,
+    `- **Print-Ready Audit Dossier (1st Free, $49 Repeat):** ${cleanOrigin}/dossier/free?vendors=aws,snowflake`,
     `- **Nightly FedRAMP Diff Ledger API:** ${cleanOrigin}/api/v1/diff`,
     `- **Streamable HTTP MCP:** POST ${cleanOrigin}/mcp`,
     `- **MCP Manifest:** ${cleanOrigin}/.well-known/mcp.json`,
@@ -1627,7 +1630,7 @@ export function buildFipsLlmsFullTxt(origin: string): string {
     `- **FedRAMP Authorized:** ${FIPS_META.fedramp_authorized}`,
     `- **FedRAMP Ready:** ${FIPS_META.fedramp_ready}`,
     `- **In Process (FedRAMP / Agency):** ${FIPS_META.fedramp_in_process}`,
-    `- **Browse Full 652-Product Directory:** ${cleanOrigin}/fedramp`,
+    `- **Browse Full ${FEDRAMP.products.length}-Product Directory:** ${cleanOrigin}/fedramp`,
     ``,
     `---`,
     ``,
@@ -2413,7 +2416,7 @@ ${pagerHtml}`;
             valid_endpoints: ["/api/v1/query", "/api/v1/solve", "/api/v1/compare", "/api/v1/diff"],
             retry_url: `${origin}/api/v1/query?q=${encodeURIComponent(slug)}`,
             example_url: `${origin}/api/v1/query?fedramp=high`,
-            hint: "Search across all 652 FedRAMP products via /api/v1/query?q=<keyword> or browse /fedramp.",
+            hint: `Search across all ${FEDRAMP.products.length} FedRAMP products via /api/v1/query?q=<keyword> or browse /fedramp.`,
           },
           404,
           "no-store"
@@ -2447,7 +2450,7 @@ ${pagerHtml}`;
   </dl>
 </div>
 <div class="btn-row">
-  <a class="btn btn-ghost" href="/fedramp">← Back to 652 FedRAMP Products</a>
+  <a class="btn btn-ghost" href="/fedramp">← Back to ${FEDRAMP.products.length} FedRAMP Products</a>
   <a class="btn btn-ghost" href="/fedramp/${escapeHtml(p.slug)}.md">Markdown Mirror</a>
 </div>
 ${renderDossierCta(curated?.slug)}`;
@@ -2683,7 +2686,7 @@ ${confirmHtml}
   </div>
   <button type="submit">Register $0 Early-Access Interest</button>
 </form>
-<p class="meta">Need a direct reply? Email <a href="mailto:editorial@specverify.dev">editorial@specverify.dev</a>. All core vendor compliance lookups, the 652-product FedRAMP Marketplace index, solver, and JSON/MCP APIs remain completely free and open.</p>`;
+<p class="meta">Need a direct reply? Email <a href="mailto:editorial@specverify.dev">editorial@specverify.dev</a>. All core vendor compliance lookups, the ${FEDRAMP.products.length}-product FedRAMP Marketplace index, solver, and JSON/MCP APIs remain completely free and open.</p>`;
     return htmlResponse(
       renderShell({
         title: "Early-Access Due-Diligence PDF Request ($0) — SpecVerify FIPS",

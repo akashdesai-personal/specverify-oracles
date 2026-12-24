@@ -1076,7 +1076,7 @@ Ingest a Vanta or Drata Vendor Export CSV (\`Vendor,Domain,Category\`) with zero
 
     const body = `<h1>Bulk Vendor CSV Audit (Vanta, Drata &amp; Spreadsheets)</h1>
 <div class="atomic">
-  <strong>Auditor-grade vendor verification in one upload:</strong> Whether you export from <strong>Vanta</strong>, <strong>Drata</strong>, Secureframe, Sprinto, or a plain Excel/Sheets vendor inventory (<code>Vendor, Domain, Category</code>), this tool verifies every vendor against the <strong>652-product FedRAMP Marketplace</strong> and post-Sept 21, 2026 <strong>NIST CMVP FIPS 140-3</strong> status — flagging <em>Ready / In Process</em> marketing traps, legacy FIPS 140-2 sunset certs, and GovCloud-only boundaries. Zero reformatting, zero data stored.
+  <strong>Auditor-grade vendor verification in one upload:</strong> Whether you export from <strong>Vanta</strong>, <strong>Drata</strong>, Secureframe, Sprinto, or a plain Excel/Sheets vendor inventory (<code>Vendor, Domain, Category</code>), this tool verifies every vendor against the <strong>${diff.monitored_products}-product FedRAMP Marketplace</strong> and post-Sept 21, 2026 <strong>NIST CMVP FIPS 140-3</strong> status — flagging <em>Ready / In Process</em> marketing traps, legacy FIPS 140-2 sunset certs, and GovCloud-only boundaries. Zero reformatting, zero data stored.
 </div>
 
 <div class="card">

@@ -1,5 +1,6 @@
 import { CACHE_CONTROL_NEGOTIATED, CACHE_CONTROL_PUBLIC, escapeHtml, securityHeaders } from "./security";
 import type { Env } from "./discovery";
+import { FIPS_META } from "./fips";
 
 export interface OracleProperty {
   name: string;
@@ -24,8 +25,8 @@ export const SPECVERIFY_ORACLES: OracleProperty[] = [
     category: "Enterprise Cloud & Cryptography",
     status: "New",
     summary:
-      "Primary-source FedRAMP Marketplace (652 products + nightly cryptographic diff ledger), GovRAMP, NIST CMVP FIPS 140-3 validation post-Sept-21-2026 FIPS 140-2 sunset, and HIPAA BAA plan-tier gates.",
-    coverage: "652 FedRAMP products + 27 SaaS/AI vendors + nightly diff ledger",
+      `Primary-source FedRAMP Marketplace (${FIPS_META.fedramp_total} products + nightly cryptographic diff ledger), GovRAMP, NIST CMVP FIPS 140-3 validation post-Sept-21-2026 FIPS 140-2 sunset, and HIPAA BAA plan-tier gates.`,
+    coverage: `${FIPS_META.fedramp_total} FedRAMP products + ${FIPS_META.vendor_count} SaaS/AI vendors + nightly diff ledger`,
     machineEndpoints: {
       llms: "https://fips.specverify.dev/llms.txt",
       openapi: "https://fips.specverify.dev/openapi.json",
@@ -478,8 +479,8 @@ function renderMcpDocsHtml(origin: string): string {
         </thead>
         <tbody>
           <tr><td><code>POST ${escapeHtml(origin)}/mcp</code></td><td>Combined FIPS + Building Codes toolsets</td><td>Streamable HTTP (JSON-RPC 2.0)</td></tr>
-          <tr><td><code>POST https://fips.specverify.dev/mcp</code></td><td>FedRAMP 652-product index, FIPS 140-3, GovRAMP, HIPAA BAA tools</td><td>Streamable HTTP (JSON-RPC 2.0)</td></tr>
-          <tr><td><code>POST https://codes.specverify.dev/mcp</code></td><td>US city building codes (IBC/IRC/IECC/NEC), 50-state baselines, SolarAPP+ tools</td><td>Streamable HTTP (JSON-RPC 2.0)</td></tr>
+          <tr><td><code>POST https://fips.specverify.dev/mcp</code></td><td>FedRAMP ${FIPS_META.fedramp_total}-product index, FIPS 140-3, GovRAMP, HIPAA BAA, Vanta/Drata CSV audit (<code>fips_audit_vendor_csv</code>), and diff ledger (<code>fips_get_changelog</code>)</td><td>Streamable HTTP (JSON-RPC 2.0)</td></tr>
+          <tr><td><code>POST https://codes.specverify.dev/mcp</code></td><td>US city building codes (IBC/IRC/IECC/NEC), 50-state baselines, street-address resolution (<code>codes_lookup_address</code>), SolarAPP+ tools</td><td>Streamable HTTP (JSON-RPC 2.0)</td></tr>
         </tbody>
       </table>
     </div>
@@ -503,8 +504,8 @@ function renderMcpDocsHtml(origin: string): string {
     <div class="panel">
       <p>Prefer plain HTTP GET/POST without JSON-RPC? Both sub-domains expose deterministic REST APIs with self-healing <code>400</code> validation responses (<code>did_you_mean</code> + <code>retry_url</code>) and full Markdown mirrors:</p>
       <ul>
-        <li><code>GET https://fips.specverify.dev/api/v1/query</code> &middot; <code>GET /api/v1/solve</code> &middot; <code>POST /api/v1/compare</code></li>
-        <li><code>GET https://codes.specverify.dev/api/v1/query</code> &middot; <code>GET /api/v1/solve</code> &middot; <code>POST /api/v1/compare</code></li>
+        <li><code>GET https://fips.specverify.dev/api/v1/query</code> &middot; <code>GET /api/v1/solve</code> &middot; <code>POST /api/v1/compare</code> &middot; <code>POST /api/v1/grc-import</code> &middot; <code>GET /api/v1/diff</code></li>
+        <li><code>GET https://codes.specverify.dev/api/v1/query</code> &middot; <code>GET /api/v1/solve</code> &middot; <code>POST /api/v1/compare</code> &middot; <code>GET /api/v1/address</code></li>
         <li>Send <code>Accept: text/markdown</code> or append <code>.md</code> to entity pages for token-efficient plain Markdown.</li>
       </ul>
     </div>
