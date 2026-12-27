@@ -387,9 +387,11 @@ describe("Freemium Print-Ready Audit Dossier & $49 Stripe Checkout (fips.specver
     );
     expect(badWebhook.status).toBe(400);
 
-    // Verify robots.txt disallows all transactional routes
+    // Verify robots.txt disallows all transactional & API/MCP crawler-trap routes
     const robotsRes = await fetchWorker("https://fips.specverify.dev/robots.txt");
     const robots = await robotsRes.text();
+    expect(robots).toContain("Disallow: /api/");
+    expect(robots).toContain("Disallow: /mcp");
     expect(robots).toContain("Disallow: /dossier/");
     expect(robots).toContain("Disallow: /api/checkout");
     expect(robots).toContain("Disallow: /webhooks/");

@@ -242,7 +242,7 @@ function renderChangelogHtml(origin: string): string {
   </div>
   <div class="card">
     <strong>Latest Canonical SHA-256:</strong> <span class="mono">${escapeHtml(CHANGELOG.meta.latest_dataset_sha256)}</span><br>
-    <span style="font-size:13px;color:var(--muted)">Machine API: <code>GET ${escapeHtml(origin)}/api/v1/diff?since=YYYY-MM-DD</code> &middot; <a href="/traps">Compliance Trap Guides</a> &middot; <a href="/dossier-request">Request Timestamped Audit Dossier</a></span>
+    <span style="font-size:13px;color:var(--muted)">Machine API: <code>GET /api/v1/diff</code> (optional <code>?since=2026-12-22</code>) &middot; <a href="/traps">Compliance Trap Guides</a> &middot; <a href="/dossier-request">Request Timestamped Audit Dossier</a></span>
   </div>
   ${entriesHtml}
 </main>
@@ -274,7 +274,7 @@ function renderChangelogMarkdown(origin: string): string {
     `- **Source:** ${CHANGELOG.meta.source_url}`,
     `- **Updated:** ${CHANGELOG.meta.updated_at}`,
     `- **Latest Canonical SHA-256:** \`${CHANGELOG.meta.latest_dataset_sha256}\``,
-    `- **JSON API:** \`${origin}/api/v1/diff?since=YYYY-MM-DD\``,
+    `- **JSON API:** \`GET /api/v1/diff\` (optional \`?since=2026-12-22\`)`,
     `- **RSS Feed:** \`${origin}/rss.xml\``,
     "",
   ];

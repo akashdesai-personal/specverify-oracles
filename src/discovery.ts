@@ -64,10 +64,10 @@ export function buildRobotsTxt(hostKind: HostKind, env: Env): string {
   const origin = resolveOrigin(hostKind, env);
   const blocks = ALLOWED_AI_AND_SEARCH_BOTS.map(
     (bot) =>
-      `User-agent: ${bot}\nAllow: /\nDisallow: /dossier-request\nDisallow: /dossier/\nDisallow: /api/checkout\nDisallow: /webhooks/\nDisallow: /go/`
+      `User-agent: ${bot}\nAllow: /\nDisallow: /api/\nDisallow: /api/checkout\nDisallow: /mcp\nDisallow: /dossier-request\nDisallow: /dossier/\nDisallow: /webhooks/\nDisallow: /go/`
   );
   blocks.push(
-    "User-agent: *\nAllow: /\nDisallow: /dossier-request\nDisallow: /dossier/\nDisallow: /api/checkout\nDisallow: /webhooks/\nDisallow: /go/"
+    "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /api/checkout\nDisallow: /mcp\nDisallow: /dossier-request\nDisallow: /dossier/\nDisallow: /webhooks/\nDisallow: /go/"
   );
   return `${blocks.join("\n\n")}\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
