@@ -413,6 +413,137 @@ function cleanNum(val: unknown): number | null {
   return typeof val === "number" && Number.isFinite(val) ? val : null;
 }
 
+const GA_DCA_LIVE_CODES_URL =
+  "https://dca.georgia.gov/community-assistance/construction-codes/current-state-minimum-codes-construction";
+const CO_OSA_LIVE_CODES_URL = "https://osa.colorado.gov/building-codes";
+
+interface FemaBcatLagOverride {
+  id: string;
+  jurisdiction: string;
+  ahj_name: string;
+  ahj_url: string;
+  codes: {
+    ibc: string;
+    irc: string;
+    iecc: string;
+    ashrae_90_1: string;
+    nec: string;
+    iebc: string | null;
+    wui: string | null;
+  };
+  verified_at: string;
+  divergence_summary: string;
+  extra_traps: string[];
+  source_urls: string[];
+}
+
+function sanitizeUpstreamSourceUrl(val: unknown): string | null {
+  const safe = safeHttpUrl(val);
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
+    // Georgia migrated dca.ga.gov -> dca.georgia.gov; legacy FEMA BCAT links fail TLS/404.
+    if (host === "dca.ga.gov" || host.endsWith(".dca.ga.gov")) {
+      return GA_DCA_LIVE_CODES_URL;
+    }
+    // Legacy Colorado Drupal redirect URL in FEMA BCAT -> canonical OSA building codes page.
+    if (
+      (host === "colorado.gov" || host === "www.colorado.gov") &&
+      parsed.pathname.toLowerCase().startsWith("/pacific/osa/bldgcodes")
+    ) {
+      return CO_OSA_LIVE_CODES_URL;
+    }
+    return safe;
+  } catch {
+    return safe;
+  }
+}
+
+function matchFemaBcatLagOverride(
+  geo: GeocoderMatch
+): FemaBcatLagOverride | null {
+  // Unincorporated Jefferson County, CO (strictly unincorporated parcels/CDPs — never incorporated cities like Lakewood/Arvada/Golden/Littleton)
+  if (
+    geo.state_abbr === "CO" &&
+    geo.county_fips === "08059" &&
+    geo.place_type !== "incorporated_place"
+  ) {
+    return {
+      id: "co-jefferson-county-uninc-2024",
+      jurisdiction: "Unincorporated Jefferson County, CO",
+      ahj_name:
+        "Jefferson County Building Safety Division (Unincorporated Jefferson County, CO)",
+      ahj_url: "https://www.jeffco.us/2055/Adopted-Building-Codes",
+      codes: {
+        ibc: "2024 IBC (eff. July 1, 2026; w/ 2024 JeffCo Commercial Supplement)",
+        irc: "2024 IRC (eff. July 1, 2026; w/ 2024 JeffCo Residential Supplement)",
+        iecc: "2024 IECC + 2024 CO Model Electric Ready & Solar Ready Code (eff. July 1, 2026)",
+        ashrae_90_1: "ASHRAE 90.1-2022 (via 2024 IECC)",
+        nec: "2026 NEC (eff. Aug 1, 2026)",
+        iebc: "2024 IEBC (eff. July 1, 2026)",
+        wui: "2024 IWUIC / JeffCo Wildfire Resiliency Regulations (eff. July 1, 2026)",
+      },
+      verified_at: "2026-12-29",
+      divergence_summary:
+        "Primary-source override active: Jefferson County Board of County Commissioners approved the 2024 I-Codes (IBC/IRC/IECC/IEBC/IMC/IPC/IFGC + 2024 CO Model Electric Ready & Solar Ready Code) on Mar 31, 2026 and updated Wildfire Regulations on Mar 10, 2026, effective July 1, 2026 (2026 NEC effective Aug 1, 2026), superseding FEMA BCAT's lagging 2018 IBC/IRC entry.",
+      extra_traps: [
+        "VERIFIED 2024 CODE OVERRIDE (EFF. JULY 1, 2026): Unincorporated Jefferson County enforces 2024 IBC/IRC/IECC/IEBC/IMC/IPC/IFGC + 2024 State Model Electric Ready & Solar Ready Code for permits applied on or after July 1, 2026, and 2026 NEC effective Aug 1, 2026 (per jeffco.us/2055/Adopted-Building-Codes).",
+        "WILDFIRE RESILIENCY: Updated Jefferson County Wildfire Resiliency Regulations (approved Mar 10, 2026) apply to permits filed on or after July 1, 2026; coordinate early with the local Fire Protection District.",
+        "UNINCORPORATED BOUNDARY CHECK: Mailing addresses using Littleton, Golden, Arvada, or Lakewood ZIPs inside unincorporated JeffCo (e.g., Columbine CDP, Ken Caryl CDP, Evergreen CDP) follow Jefferson County Building Safety, not the mailing-city municipality.",
+      ],
+      source_urls: [
+        "https://www.jeffco.us/2055/Adopted-Building-Codes",
+        "https://www.jeffco.us/2053/Building-Codes",
+        CO_OSA_LIVE_CODES_URL,
+        "https://www.energycodes.gov/status/states/colorado",
+      ],
+    };
+  }
+
+  // Incorporated Town of Castle Rock, CO (Douglas County, Census Place GEOID 0812415)
+  if (
+    geo.state_abbr === "CO" &&
+    (geo.place_geoid === "0812415" ||
+      (geo.place_type === "incorporated_place" &&
+        normalizePlaceName(geo.place_basename ?? geo.place_name) === "castle rock"))
+  ) {
+    return {
+      id: "co-castle-rock-2024",
+      jurisdiction: "Castle Rock, CO",
+      ahj_name:
+        "Town of Castle Rock Development Services — Building Division (Douglas County, CO)",
+      ahj_url: CO_OSA_LIVE_CODES_URL,
+      codes: {
+        ibc: "2024 IBC (Ord. 2026-017, eff. June 30, 2026)",
+        irc: "2024 IRC (Ord. 2026-017, eff. June 30, 2026)",
+        iecc: "2021 IECC + 2023 CO Model Electric-Ready & Solar-Ready Code (Ord. 2026-017)",
+        ashrae_90_1: "ASHRAE 90.1-2019 (via 2021 IECC)",
+        nec: "2026 NEC (Ord. 2026-017, eff. June 30, 2026)",
+        iebc: "2024 IEBC (Ord. 2026-017, eff. June 30, 2026)",
+        wui: "2025 Colorado Wildfire Resiliency Code (eff. July 1, 2026)",
+      },
+      verified_at: "2026-12-29",
+      divergence_summary:
+        "Primary-source override active: Town of Castle Rock Ordinance No. 2026-017 amended Title 15 (Articles 1 & 2) to adopt the 2024 IBC/IRC/IPC/IMC/IFGC/IFC/IEBC/ISPSC, 2026 NEC, and 2021 IECC + 2023 CO Model Electric-Ready & Solar-Ready Code effective June 30, 2026 (2025 Colorado Wildfire Resiliency Code effective July 1, 2026), superseding FEMA BCAT's lagging 2018 IBC/IRC/IEBC entry.",
+      extra_traps: [
+        "VERIFIED 2024 CODE OVERRIDE (ORD. 2026-017, EFF. JUNE 30, 2026): Town of Castle Rock enforces 2024 IBC/IRC/IEBC/IPC/IMC/IFGC/IFC, 2026 NEC, and 2021 IECC + 2023 CO Model Electric-Ready & Solar-Ready Code under Title 15 (Town portal: crgov.com/2178/Adopted-Building-Codes).",
+        "WILDFIRE RESILIENCY: 2025 Colorado Wildfire Resiliency Code took effect July 1, 2026 alongside Castle Rock's updated building code suite.",
+        "HOME-RULE MUNICIPAL AHJ: Incorporated Town of Castle Rock issues its own building permits and local amendments independently from Unincorporated Douglas County.",
+      ],
+      source_urls: [
+        CO_OSA_LIVE_CODES_URL,
+        "https://leg.colorado.gov/bills/hb22-1362",
+        "https://dfpc.colorado.gov/sections/wildfire-resiliency-code-board",
+        "https://www.energycodes.gov/status/states/colorado",
+        "https://www.crgov.com/2178/Adopted-Building-Codes",
+      ],
+    };
+  }
+
+  return null;
+}
+
 function safeHttpUrl(val: unknown): string | null {
   const s = cleanStr(val);
   if (!s) return null;
@@ -742,9 +873,9 @@ async function fetchFemaBcat(
       Tornado_Hazard_Notes: cleanStr(attrs["Tornado_Hazard_Notes"]),
       Seismic_Hazard_Notes: cleanStr(attrs["Seismic_Hazard_Notes"]),
       Damaging_Wind_Notes: cleanStr(attrs["Damaging_Wind_Notes"]),
-      State_Building_Code_Link_1: safeHttpUrl(attrs["State_Building_Code_Link_1"]),
-      State_Building_Code_Link_2: safeHttpUrl(attrs["State_Building_Code_Link_2"]),
-      State_Building_Code_Link_3: safeHttpUrl(attrs["State_Building_Code_Link_3"]),
+      State_Building_Code_Link_1: sanitizeUpstreamSourceUrl(attrs["State_Building_Code_Link_1"]),
+      State_Building_Code_Link_2: sanitizeUpstreamSourceUrl(attrs["State_Building_Code_Link_2"]),
+      State_Building_Code_Link_3: sanitizeUpstreamSourceUrl(attrs["State_Building_Code_Link_3"]),
       Pop_2020: cleanNum(attrs["Pop_2020"]),
       FEMA_Region: cleanStr(attrs["FEMA_Region"]),
     },
@@ -756,7 +887,7 @@ function dedupeSources(urls: Array<string | null | undefined>): string[] {
   const govUrls: string[] = [];
   const otherUrls: string[] = [];
   for (const u of urls) {
-    const safe = safeHttpUrl(u);
+    const safe = sanitizeUpstreamSourceUrl(u);
     if (!safe || seen.has(safe)) continue;
     seen.add(safe);
     try {
@@ -1146,9 +1277,11 @@ export async function resolveAddressBuildingCodes(
     };
   }
 
-  // Tier 2: Live FEMA BCAT 30,467-jurisdiction spatial polygon match + state baseline IECC/NEC
-  if (bcat) {
-    const placeLabel = bcat.Place ?? geo.place_basename ?? geo.county_name ?? geo.state_name;
+  // Tier 2: Live FEMA BCAT 30,467-jurisdiction spatial polygon match + verified lag overrides + state baseline IECC/NEC
+  const lagOverride = matchFemaBcatLagOverride(geo);
+  if (bcat || lagOverride) {
+    const placeLabel =
+      bcat?.Place ?? geo.place_basename ?? geo.county_name ?? geo.state_name;
     const { traps, disqualified } = buildBcatAndStateTraps(
       bcat,
       geo.state_abbr,
@@ -1156,6 +1289,17 @@ export async function resolveAddressBuildingCodes(
       activeProject,
       bcatRes.status
     );
+    const mergedTraps = lagOverride
+      ? [
+          ...lagOverride.extra_traps,
+          ...traps.filter(
+            (t) =>
+              !t.startsWith(
+                "IECC energy code and NEC electrical edition reflect the verified state baseline"
+              )
+          ),
+        ]
+      : traps;
     const stateIbc = stateRec?.ibc ?? "Verify local AHJ";
     const stateIrc = stateRec?.irc ?? "Verify local AHJ";
     const iecc = stateRec
@@ -1165,48 +1309,64 @@ export async function resolveAddressBuildingCodes(
       ? `${stateRec.nec} (state baseline — verify local AHJ)`
       : "Verify state/local NEC adoption";
 
+    const divergenceNote = lagOverride
+      ? bcat?.Building_Code
+        ? `FEMA BCAT (${bcat.Data_Currency_ISO ?? "latest"}) still lists "${bcat.Building_Code}" / "${bcat.Res_Code ?? "N/A"}". ${lagOverride.divergence_summary}`
+        : lagOverride.divergence_summary
+      : (bcat?.Adoption_Notes ?? null);
+
     return {
       ok: true,
       resolution_tier: "fema_bcat_jurisdiction",
-      jurisdiction: `${placeLabel}, ${geo.state_abbr}`,
+      jurisdiction: lagOverride
+        ? lagOverride.jurisdiction
+        : `${placeLabel}, ${geo.state_abbr}`,
       state: geo.state_abbr,
-      county: bcat.County ? `${bcat.County} County` : geo.county_name,
+      county: bcat?.County ? `${bcat.County} County` : geo.county_name,
       city_slug: null,
-      ahj_name: `${placeLabel} (${bcat.County ? `${bcat.County} County, ` : ""}${geo.state_abbr}) — FEMA BCAT Tracked AHJ`,
-      ahj_url:
-        bcat.State_Building_Code_Link_1 ??
-        stateRec?.source_url ??
-        FEMA_BCAT_PORTAL_URL,
+      ahj_name: lagOverride
+        ? lagOverride.ahj_name
+        : `${placeLabel} (${bcat?.County ? `${bcat.County} County, ` : ""}${geo.state_abbr}) — FEMA BCAT Tracked AHJ`,
+      ahj_url: lagOverride
+        ? lagOverride.ahj_url
+        : (bcat?.State_Building_Code_Link_1 ??
+          stateRec?.source_url ??
+          FEMA_BCAT_PORTAL_URL),
       project_type: activeProject,
       project_label: activeProject ? PROJECT_TYPE_LABELS[activeProject] : null,
-      codes: {
-        ibc: bcat.Building_Code ?? `${stateIbc} (state baseline)`,
-        irc: bcat.Res_Code ?? `${stateIrc} (state baseline)`,
-        iecc,
-        ashrae_90_1: "See DOE BECP state portal (state baseline)",
-        nec,
-        iebc: bcat.Existing_Building_Code,
-        wui: bcat.WUI_Building_Code,
-      },
+      codes: lagOverride
+        ? lagOverride.codes
+        : {
+            ibc: bcat?.Building_Code ?? `${stateIbc} (state baseline)`,
+            irc: bcat?.Res_Code ?? `${stateIrc} (state baseline)`,
+            iecc,
+            ashrae_90_1: "See DOE BECP state portal (state baseline)",
+            nec,
+            iebc: bcat?.Existing_Building_Code ?? null,
+            wui: bcat?.WUI_Building_Code ?? null,
+          },
       solarapp_eligible: "verify_local_ahj",
       solar_portal_note:
         "SolarAPP+ adoption is tracked locally at gosolarapp.org and not published in FEMA BCAT.",
       upcoming_transition: stateUpcomingTransition(geo.state_abbr),
-      amendment_traps: traps,
+      amendment_traps: mergedTraps,
       disqualified_with_reason: disqualified,
-      hazard_profile: buildHazardProfile(bcat),
+      hazard_profile: bcat ? buildHazardProfile(bcat) : null,
       fema_bcat_status: bcatRes.status,
       fema_bcat_raw: bcat,
-      bcat_divergence_note: bcat.Adoption_Notes ?? null,
+      bcat_divergence_note: divergenceNote,
       geocoder_match: geo,
       source_urls: dedupeSources([
+        ...(lagOverride ? lagOverride.source_urls : []),
         FEMA_BCAT_PORTAL_URL,
         "https://geocoding.geo.census.gov/geocoder/",
         ...bcatUrls,
         stateRec?.source_url,
         ...DATA.metadata.primary_sources.slice(0, 3),
       ]),
-      verified_at: bcat.Data_Currency_ISO ?? VERIFIED_AT,
+      verified_at: lagOverride
+        ? lagOverride.verified_at
+        : (bcat?.Data_Currency_ISO ?? VERIFIED_AT),
       resolved_at: resolvedAt,
       canonical_url: canonicalUrl,
       city_profile_url: null,
@@ -1310,7 +1470,7 @@ function makeCacheKey(
   normalizedAddress: string,
   projectType: string | null
 ): Request {
-  const keyUrl = new URL(`${origin}/__cache/address-v1`);
+  const keyUrl = new URL(`${origin}/__cache/address-v2`);
   keyUrl.searchParams.set("q", normalizedAddress.trim().toLowerCase().replace(/\s+/g, " "));
   if (projectType) keyUrl.searchParams.set("p", projectType);
   return new Request(keyUrl.toString(), { method: "GET" });

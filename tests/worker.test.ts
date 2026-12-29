@@ -1550,4 +1550,256 @@ describe("Helium Audit Regressions (H1, H2, H3, M1, M2, M3)", () => {
     expect(bcText).toContain("energycodes.gov/status/states/alabama");
     expect(bcText).toContain("energycodes.gov/status/states/wyoming");
   });
+
+  it("Pre-Outreach Gate (OL-07, OL-09, OL-20): overrides FEMA BCAT lag for Uninc. JeffCo CO & Castle Rock CO and sanitizes dead GA dca.ga.gov links", async () => {
+    const signedEnv = await createEphemeralSignedEnv();
+
+    const makeFetchMock = (cfg: {
+      matchedAddress: string;
+      x: number;
+      y: number;
+      stateAbbr: string;
+      stateName: string;
+      stateFips: string;
+      countyName: string;
+      countyFips: string;
+      incPlace?: { NAME: string; BASENAME: string; GEOID: string };
+      cdp?: { NAME: string; BASENAME: string; GEOID: string };
+      bcatPlace: string;
+      bcatCounty: string;
+      bcatState: string;
+      bcatStateAbbr: string;
+      bcatIbc: string;
+      bcatIrc: string;
+      bcatLink1: string;
+    }) =>
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const u =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        if (u.includes("geocoding.geo.census.gov")) {
+          const geographies: Record<string, unknown> = {
+            States: [{ STUSAB: cfg.stateAbbr, NAME: cfg.stateName, STATE: cfg.stateFips }],
+            Counties: [{ NAME: cfg.countyName, GEOID: cfg.countyFips }],
+          };
+          if (cfg.incPlace) geographies["Incorporated Places"] = [cfg.incPlace];
+          if (cfg.cdp) geographies["Census Designated Places"] = [cfg.cdp];
+          return new Response(
+            JSON.stringify({
+              result: {
+                addressMatches: [
+                  {
+                    matchedAddress: cfg.matchedAddress,
+                    coordinates: { x: cfg.x, y: cfg.y },
+                    geographies,
+                  },
+                ],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            features: [
+              {
+                attributes: {
+                  Place: cfg.bcatPlace,
+                  County: cfg.bcatCounty,
+                  State: cfg.bcatState,
+                  State_abbr: cfg.bcatStateAbbr,
+                  Data_Currency: 1790769601000,
+                  Building_Code: cfg.bcatIbc,
+                  Res_Code: cfg.bcatIrc,
+                  Existing_Building_Code: "2018 IEBC",
+                  WUI_Building_Code: "2024 IWUIC",
+                  Combined_Hazard_Code: "1",
+                  State_Building_Code_Link_1: cfg.bcatLink1,
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      });
+
+    // 1. OL-07: Unincorporated Jefferson County, CO (Columbine CDP) -> 2024 IBC/IRC + live jeffco.us URL
+    let spy = makeFetchMock({
+      matchedAddress: "6100 W BOWLES AVE, LITTLETON, CO, 80123",
+      x: -105.06355,
+      y: 39.60974,
+      stateAbbr: "CO",
+      stateName: "Colorado",
+      stateFips: "08",
+      countyName: "Jefferson County",
+      countyFips: "08059",
+      cdp: { NAME: "Columbine CDP", BASENAME: "Columbine", GEOID: "0816110" },
+      bcatPlace: "Jefferson County",
+      bcatCounty: "Jefferson",
+      bcatState: "Colorado",
+      bcatStateAbbr: "CO",
+      bcatIbc: "2018 IBC",
+      bcatIrc: "2018 IRC",
+      bcatLink1: "https://www.colorado.gov/pacific/osa/bldgcodes",
+    });
+    try {
+      const res = await worker.fetch(
+        new Request(
+          "https://codes.specverify.dev/api/v1/address?q=6100+W+Bowles+Ave,+Littleton,+CO+80123"
+        ),
+        signedEnv
+      );
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as {
+        jurisdiction: string;
+        ahj_url: string;
+        codes: { ibc: string; irc: string; nec: string; iebc: string };
+        bcat_divergence_note: string;
+        source_urls: string[];
+      };
+      expect(data.jurisdiction).toContain("Jefferson County");
+      expect(data.codes.ibc).toContain("2024 IBC");
+      expect(data.codes.irc).toContain("2024 IRC");
+      expect(data.codes.nec).toContain("2026 NEC");
+      expect(data.codes.iebc).toContain("2024 IEBC");
+      expect(data.ahj_url).toBe("https://www.jeffco.us/2055/Adopted-Building-Codes");
+      expect(data.bcat_divergence_note).toContain("July 1, 2026");
+      expect(data.source_urls).toContain("https://www.jeffco.us/2055/Adopted-Building-Codes");
+    } finally {
+      spy.mockRestore();
+    }
+
+    // 1b. Negative check: Incorporated City of Lakewood inside JeffCo (08059) must NOT trigger Uninc. JeffCo override
+    spy = makeFetchMock({
+      matchedAddress: "480 S ALLISON PKWY, LAKEWOOD, CO, 80226",
+      x: -105.0814,
+      y: 39.7047,
+      stateAbbr: "CO",
+      stateName: "Colorado",
+      stateFips: "08",
+      countyName: "Jefferson County",
+      countyFips: "08059",
+      incPlace: { NAME: "Lakewood city", BASENAME: "Lakewood", GEOID: "0843000" },
+      bcatPlace: "Lakewood",
+      bcatCounty: "Jefferson",
+      bcatState: "Colorado",
+      bcatStateAbbr: "CO",
+      bcatIbc: "2021 IBC",
+      bcatIrc: "2021 IRC",
+      bcatLink1: "https://www.colorado.gov/pacific/osa/bldgcodes",
+    });
+    try {
+      const res = await worker.fetch(
+        new Request(
+          "https://codes.specverify.dev/api/v1/address?q=480+S+Allison+Pkwy,+Lakewood,+CO+80226"
+        ),
+        signedEnv
+      );
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as {
+        jurisdiction: string;
+        ahj_url: string;
+        codes: { ibc: string };
+      };
+      expect(data.jurisdiction).toBe("Lakewood, CO");
+      expect(data.codes.ibc).toBe("2021 IBC");
+      expect(data.ahj_url).toBe("https://osa.colorado.gov/building-codes");
+    } finally {
+      spy.mockRestore();
+    }
+
+    // 2. OL-09: Castle Rock, CO (Ord. 2026-017, eff. June 30, 2026) -> 2024 IBC/IRC + live .gov URL
+    spy = makeFetchMock({
+      matchedAddress: "301 PERRY ST, CASTLE ROCK, CO, 80104",
+      x: -104.85874,
+      y: 39.37231,
+      stateAbbr: "CO",
+      stateName: "Colorado",
+      stateFips: "08",
+      countyName: "Douglas County",
+      countyFips: "08035",
+      incPlace: { NAME: "Castle Rock town", BASENAME: "Castle Rock", GEOID: "0812415" },
+      bcatPlace: "Castle Rock",
+      bcatCounty: "Douglas",
+      bcatState: "Colorado",
+      bcatStateAbbr: "CO",
+      bcatIbc: "2018 IBC",
+      bcatIrc: "2018 IRC",
+      bcatLink1: "https://www.colorado.gov/pacific/osa/bldgcodes",
+    });
+    try {
+      const res = await worker.fetch(
+        new Request(
+          "https://codes.specverify.dev/api/v1/address?q=301+S+Perry+St,+Castle+Rock,+CO+80104"
+        ),
+        signedEnv
+      );
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as {
+        jurisdiction: string;
+        ahj_url: string;
+        codes: { ibc: string; irc: string; nec: string; iebc: string };
+        bcat_divergence_note: string;
+        source_urls: string[];
+      };
+      expect(data.jurisdiction).toBe("Castle Rock, CO");
+      expect(data.codes.ibc).toContain("2024 IBC");
+      expect(data.codes.ibc).toContain("Ord. 2026-017");
+      expect(data.codes.irc).toContain("2024 IRC");
+      expect(data.codes.nec).toContain("2026 NEC");
+      expect(data.codes.iebc).toContain("2024 IEBC");
+      expect(data.ahj_url).toBe("https://osa.colorado.gov/building-codes");
+      expect(data.bcat_divergence_note).toContain("June 30, 2026");
+      expect(data.source_urls).toContain("https://osa.colorado.gov/building-codes");
+      expect(data.source_urls).toContain("https://leg.colorado.gov/bills/hb22-1362");
+    } finally {
+      spy.mockRestore();
+    }
+
+    // 3. OL-20: Georgia FEMA BCAT dead dca.ga.gov URL sanitized to live dca.georgia.gov URL
+    spy = makeFetchMock({
+      matchedAddress: "3597 CHAMBLEE TUCKER RD, ATLANTA, GA, 30341",
+      x: -84.24664,
+      y: 33.88465,
+      stateAbbr: "GA",
+      stateName: "Georgia",
+      stateFips: "13",
+      countyName: "DeKalb County",
+      countyFips: "13089",
+      bcatPlace: "DeKalb County",
+      bcatCounty: "DeKalb",
+      bcatState: "Georgia",
+      bcatStateAbbr: "GA",
+      bcatIbc: "2024 IBC",
+      bcatIrc: "2024 IRC",
+      bcatLink1:
+        "https://www.dca.ga.gov/local-government-assistance/construction-codes-industrialized-buildings/construction-codes",
+    });
+    try {
+      const res = await worker.fetch(
+        new Request(
+          "https://codes.specverify.dev/api/v1/address?q=3597+Chamblee+Tucker+Rd,+Atlanta,+GA+30341"
+        ),
+        signedEnv
+      );
+      expect(res.status).toBe(200);
+      const rawText = await res.text();
+      expect(rawText).not.toContain("dca.ga.gov");
+      const data = JSON.parse(rawText) as {
+        ahj_url: string;
+        source_urls: string[];
+      };
+      expect(data.ahj_url).toBe(
+        "https://dca.georgia.gov/community-assistance/construction-codes/current-state-minimum-codes-construction"
+      );
+      expect(data.source_urls).toContain(
+        "https://dca.georgia.gov/community-assistance/construction-codes/current-state-minimum-codes-construction"
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
