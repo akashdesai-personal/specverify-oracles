@@ -2,12 +2,29 @@
   "meta": {
     "source_name": "FedRAMP Marketplace Official JSON",
     "source_url": "https://raw.githubusercontent.com/FedRAMP/marketplace-fedramp-gov-data/main/data.json",
-    "updated_at": "2026-12-31",
+    "updated_at": "2027-01-01",
     "latest_dataset_sha256": "125308725a821b4ffdc8fd51fd388a5d30a8fe3cc8f1975971a600417997cb16",
-    "total_entries": 10,
+    "total_entries": 11,
     "total_deltas_recorded": 0
   },
   "entries": [
+    {
+      "date": "2027-01-01",
+      "checked_at": "2027-01-01T14:12:55.413Z",
+      "baseline": false,
+      "dataset_sha256": "125308725a821b4ffdc8fd51fd388a5d30a8fe3cc8f1975971a600417997cb16",
+      "previous_sha256": "125308725a821b4ffdc8fd51fd388a5d30a8fe3cc8f1975971a600417997cb16",
+      "total_products": 652,
+      "authorized_count": 533,
+      "in_process_count": 60,
+      "ready_count": 59,
+      "delta_count": 0,
+      "summary": "No product status, impact, or membership changes detected across 652 official FedRAMP Marketplace records (533 Authorized, 60 In Process, 59 Ready).",
+      "added": [],
+      "removed": [],
+      "status_changed": [],
+      "impact_changed": []
+    },
     {
       "date": "2026-12-31",
       "checked_at": "2026-12-31T13:41:56.141Z",
